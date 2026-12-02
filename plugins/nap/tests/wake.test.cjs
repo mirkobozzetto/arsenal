@@ -11,21 +11,6 @@ const TICK_MS = "5";
 const HC_TERMINAL = "t4h";
 const HERDR_PANE = "w1:p2";
 const TMUX_PANE = "%3";
-// Claude Code's screen: ⏺ opens a message or a tool call; the input box and
-// its "? for shortcuts" hint sit below the last message.
-const CHROME = "✻ Brewed for 3s\n────\n❯ \n────\n  ? for shortcuts";
-const reply = (text) => `⏺ Skill(next:next)\n  ⎿  Successfully loaded skill\n\n⏺ ${text}\n\n${CHROME}`;
-const RESUMES = {
-  fr: "On reprend : ship T02 ?",
-  en: "Pick up where we left off: ship T02?",
-  ja: "再開しますか：ship T02？",
-};
-const LISTS = {
-  numbered: "Travail ouvert :\n\n  1. session A\n  2. session B\n\n  On continue quoi ?",
-  bulleted: "Open work:\n  - session A\n  - session B\n  What do we continue?",
-};
-// The SessionStart banner above the typed next asks a question too.
-const BANNER = 'INSTRUCTION: ask only "On reprend : older save ?"';
 // A pause between two tool calls: idle once, then working again.
 const TURN = ["working", "idle", "working", "idle", "idle"];
 const QUERIES = /^(hc ls|hc read|herdr pane get|herdr pane read|tmux capture-pane)/;
@@ -43,15 +28,13 @@ function sandbox(env, scenario = {}, tick = TICK_MS) {
   fs.chmodSync(FAKE, 0o755);
   for (const name of ["hc", "herdr", "tmux"]) fs.symlinkSync(FAKE, path.join(bin, name));
   const stateFile = path.join(dir, "state.json");
-  const nextShown = env.HC_TERMINAL_ID ? "Lance le skill next:next." : "/next:next";
+  const nextShown = env.HC_TERMINAL_ID ? "Lance le skill next:next resume." : "/next:next resume";
   const state = {
     target: HC_TERMINAL,
     queue: [...TURN],
     afterClear: [],
     afterNext: ["working", "working"],
-    banner: BANNER,
     nextShown,
-    reply: reply(RESUMES.fr),
     screen: "",
     tick: 0,
     log: [],
@@ -85,26 +68,25 @@ test("detects the multiplexer the session runs in", () => {
   assert.equal(wake({}, {}, ["--detect"]).out.trim(), "none");
 });
 
-test("Herdr app: /clear key by key, next and oui as messages, in the session terminal", () => {
+test("Herdr app: /clear key by key, then next resume as a message, in the session terminal", () => {
   const { typed, log } = wake(MUX["herdr-app"]);
   assert.deepEqual(typed, [
     `hc keys ${HC_TERMINAL} / c l e a r enter`,
-    `hc send ${HC_TERMINAL} Lance le skill next:next.`,
-    `hc send ${HC_TERMINAL} oui`,
+    `hc send ${HC_TERMINAL} Lance le skill next:next resume.`,
   ]);
   assert.ok(!log.some((l) => l.includes("t-cmd")));
 });
 
-test("old herdr: /clear, /next:next and oui typed in the Claude pane", () => {
+test("old herdr: /clear and /next:next resume typed in the Claude pane", () => {
   const { typed } = wake(MUX.herdr);
   const type = (text) => [`herdr pane send-text ${HERDR_PANE} ${text}`, `herdr pane send-keys ${HERDR_PANE} Enter`];
-  assert.deepEqual(typed, [...type("/clear"), ...type("/next:next"), ...type("oui")]);
+  assert.deepEqual(typed, [...type("/clear"), ...type("/next:next resume")]);
 });
 
-test("tmux: /clear, /next:next and oui typed in the Claude pane", () => {
+test("tmux: /clear and /next:next resume typed in the Claude pane", () => {
   const { typed } = wake(MUX.tmux);
   const type = (text) => [`tmux send-keys -t ${TMUX_PANE} -l ${text}`, `tmux send-keys -t ${TMUX_PANE} Enter`];
-  assert.deepEqual(typed, [...type("/clear"), ...type("/next:next"), ...type("oui")]);
+  assert.deepEqual(typed, [...type("/clear"), ...type("/next:next resume")]);
 });
 
 test("waits for the real end of the turn, not a pause between tool calls", () => {
@@ -112,25 +94,6 @@ test("waits for the real end of the turn, not a pause between tool calls", () =>
     const { log } = wake(env);
     const clear = log.findIndex((l) => l.includes("/clear") || l.includes("c l e a r"));
     assert.ok(clear > lastQuery(log)[TURN.length - 1], log.join("\n"));
-  }
-});
-
-test("answers a single resume question in any language", () => {
-  for (const [lang, text] of Object.entries(RESUMES)) {
-    for (const env of Object.values(MUX)) {
-      const { typed } = wake(env, { reply: reply(text) });
-      assert.ok(typed.some((l) => l.includes("oui")), `${lang}: ${typed.join("\n")}`);
-    }
-  }
-});
-
-test("a list from next gets no answer, numbered or bulleted", () => {
-  for (const [kind, text] of Object.entries(LISTS)) {
-    for (const env of Object.values(MUX)) {
-      const { typed, out } = wake(env, { reply: reply(text) });
-      assert.ok(!typed.some((l) => l.includes("oui")), `${kind}: ${typed.join("\n")}`);
-      assert.match(out, /no single resume/);
-    }
   }
 });
 
@@ -159,5 +122,5 @@ test("survives the /clear it types, even when its launcher is killed", async () 
   assert.ok(await until((log) => log.some((l) => l.includes("c l e a r"))));
   assert.ok(!box.log().some((l) => l.includes("next:next")));
   process.kill(-launcher.pid, "SIGKILL");
-  assert.ok(await until((log) => log.includes(`hc send ${HC_TERMINAL} oui`)), box.log().join("\n"));
+  assert.ok(await until((log) => log.includes(`hc send ${HC_TERMINAL} Lance le skill next:next resume.`)), box.log().join("\n"));
 });

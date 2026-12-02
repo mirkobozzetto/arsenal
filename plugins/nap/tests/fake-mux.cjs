@@ -19,7 +19,7 @@ const typed = (text) => {
   }
   if (text === "next") {
     state.queue.push(...state.afterNext);
-    state.screen = `${state.banner}\n❯ ${state.nextShown}\n${state.reply}`;
+    state.screen = `❯ ${state.nextShown}`;
   }
 };
 
@@ -38,13 +38,13 @@ if (name === "hc") {
 } else if (name === "herdr") {
   if (args[1] === "get") out = JSON.stringify({ result: { pane: { agent: "claude", agent_status: pop() } } });
   else if (args[1] === "send-text" && args[3] === "/clear") typed("clear");
-  else if (args[1] === "send-text" && args[3] === "/next:next") typed("next");
+  else if (args[1] === "send-text" && args[3].startsWith("/next:next")) typed("next");
   else if (args[1] === "read") out = state.screen;
 } else if (name === "tmux") {
   if (args[0] === "capture-pane") {
     out = pop() === "working" ? `spinner ${++state.tick}\n${state.screen}` : state.screen;
   } else if (args[0] === "send-keys" && args.at(-1) === "/clear") typed("clear");
-  else if (args[0] === "send-keys" && args.at(-1) === "/next:next") typed("next");
+  else if (args[0] === "send-keys" && args.at(-1).startsWith("/next:next")) typed("next");
 }
 
 fs.writeFileSync(file, JSON.stringify(state));
