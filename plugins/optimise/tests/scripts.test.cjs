@@ -61,6 +61,7 @@ const fs = require("fs");
 const args = process.argv.slice(2);
 const rule = fs.readFileSync(".claude/CLAUDE.md", "utf8").trim();
 if (args[1] === "crash") { console.error("boom"); process.exit(1); }
+if (args[1] === "limit") { console.log(JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "You've hit your 5-hour limit" }] } })); console.log(JSON.stringify({ type: "result", is_error: true, total_cost_usd: 0 })); process.exit(0); }
 if (rule === "act") fs.writeFileSync("calc.js", "function sum() {}");
 const isolated = args.includes("--setting-sources") && args[args.indexOf("--setting-sources") + 1] === "project";
 console.log(JSON.stringify({ type: "assistant", message: { content: [
@@ -81,14 +82,17 @@ console.log(JSON.stringify({ type: "result", total_cost_usd: isolated ? 0.5 : 99
   const suite = { fixture: "fixture", defaults: { maxLineLength: 80 }, cases: [
     { id: "rename", prompt: "rename it", expect: { notEndsWith: "Go ?" }, files: { done: { path: "calc.js", match: "function sum" } } },
     { id: "broken", prompt: "crash" },
+    { id: "limited", prompt: "limit" },
   ] };
   const results = await replay({ suite, arms, casesDir: work, runs: 2, jobs: 3, timeout: 20000 });
-  assert.equal(results.length, 8);
+  assert.equal(results.length, 12);
   const table = summarize(results, ["before", "after"]);
   assert.match(table, /rename \| done\s+0\/2\s+2\/2/);
   assert.match(table, /rename \| notEndsWith\s+0\/2\s+2\/2/);
   assert.match(table, /rename \| maxLineLength\s+2\/2\s+2\/2/);
-  assert.match(table, /8 runs, 4 errors, list price \$2\.00/);
+  assert.match(table, /12 runs, 8 errors, list price \$2\.00/);
   assert.equal(results.find((r) => r.case === "broken").error, "boom");
+  assert.match(results.find((r) => r.case === "limited").error, /hit your 5-hour limit/);
+  assert.ok(!table.includes("limited |"));
   assert.ok(JSON.parse(excludes()).claudeMdExcludes.some((p) => p.endsWith("/.claude/rules/**")));
 });

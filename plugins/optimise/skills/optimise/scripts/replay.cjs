@@ -74,10 +74,12 @@ function runOne(job, opts) {
       clearTimeout(timer);
       const { events, reply, result } = parse(out);
       const expect = { ...opts.suite.defaults, ...job.case.expect };
-      const checks = result ? { ...grade(reply, events, expect), ...fileChecks(dir, job.case.files) } : {};
+      // A run cut off by a usage limit still returns a result: count it as an error, never as a score.
+      const failed = !result || result.is_error || /hit your .{0,20}limit|usage limit/i.test(reply);
+      const checks = failed ? {} : { ...grade(reply, events, expect), ...fileChecks(dir, job.case.files) };
       fs.rmSync(dir, { recursive: true, force: true });
       resolve({ case: job.case.id, arm: job.arm, n: job.n, reply, checks,
-        error: result ? null : err.trim().slice(0, 300) || "no result",
+        error: failed ? (result ? reply.slice(0, 200) || "error result" : err.trim().slice(0, 300) || "no result") : null,
         tools: events.map((e) => e.name), cost: result?.total_cost_usd || 0 });
     });
   });
