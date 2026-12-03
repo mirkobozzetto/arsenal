@@ -84,3 +84,51 @@ function runOne(job, opts) {
 }
 
 module.exports = { runOne, parse, excludes, fileChecks };
+
+function summarize(results, armNames) {
+  const table = {};
+  for (const r of results.filter((x) => !x.error)) {
+    for (const [check, ok] of Object.entries(r.checks)) {
+      const cell = ((table[`${r.case} | ${check}`] ||= {})[r.arm] ||= [0, 0]);
+      cell[0] += ok ? 1 : 0;
+      cell[1] += 1;
+    }
+  }
+  const lines = [`${"case | check".padEnd(36)} ${armNames.map((a) => a.padEnd(8)).join(" ")}`];
+  for (const [k, row] of Object.entries(table).sort()) {
+    lines.push(`${k.padEnd(36)} ${armNames.map((a) => (row[a] ? `${row[a][0]}/${row[a][1]}` : "-").padEnd(8)).join(" ")}`);
+  }
+  const cost = results.reduce((s, r) => s + r.cost, 0);
+  lines.push("", `${results.length} runs, ${results.filter((r) => r.error).length} errors, list price $${cost.toFixed(2)}`);
+  return lines.join("\n");
+}
+
+async function replay(opts) {
+  const queue = [];
+  for (const c of opts.suite.cases) for (const arm of Object.keys(opts.arms)) for (let n = 1; n <= opts.runs; n++) queue.push({ case: c, arm, n });
+  const results = [];
+  await Promise.all(Array.from({ length: opts.jobs }, async () => {
+    for (let job = queue.shift(); job; job = queue.shift()) {
+      const r = await runOne(job, opts);
+      results.push(r);
+      console.log(`${r.case} ${r.arm} #${r.n} ${r.error ? `ERROR ${r.error}` : JSON.stringify(r.checks)}`);
+    }
+  }));
+  return results;
+}
+
+Object.assign(module.exports, { replay, summarize });
+
+if (require.main === module) {
+  const arg = (n, f) => { const i = process.argv.indexOf(`--${n}`); return i > -1 ? process.argv[i + 1] : f; };
+  const suite = JSON.parse(fs.readFileSync(arg("cases"), "utf8"));
+  if (arg("only")) suite.cases = suite.cases.filter((c) => c.id === arg("only"));
+  const arms = Object.fromEntries(arg("arms").split(",").map((a) => a.split("=")));
+  const opts = { suite, arms, casesDir: path.dirname(path.resolve(arg("cases"))), runs: Number(arg("runs", 3)),
+    jobs: Number(arg("jobs", 4)), model: arg("model"), effort: arg("effort"), timeout: Number(arg("timeout", 240000)) };
+  replay(opts).then((results) => {
+    fs.mkdirSync(arg("out"), { recursive: true });
+    fs.writeFileSync(path.join(arg("out"), "results.json"), JSON.stringify(results, null, 1));
+    console.log(`\n${summarize(results, Object.keys(arms))}`);
+  });
+}
