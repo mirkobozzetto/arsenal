@@ -96,3 +96,11 @@ console.log(JSON.stringify({ type: "result", total_cost_usd: isolated ? 0.5 : 99
   assert.ok(!table.includes("limited |"));
   assert.ok(JSON.parse(excludes()).claudeMdExcludes.some((p) => p.endsWith("/.claude/rules/**")));
 });
+
+test("replay defaults to the model in the user settings", () => {
+  const { dailyModel } = require(path.join(SCRIPTS, "replay.cjs"));
+  const config = tmp();
+  fs.writeFileSync(path.join(config, "settings.json"), JSON.stringify({ model: "opus" }));
+  assert.equal(dailyModel(config), "opus");
+  assert.equal(dailyModel(tmp()), null);
+});

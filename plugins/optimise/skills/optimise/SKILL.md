@@ -41,9 +41,12 @@ edit the user's real instructions before step 6.
    copy the instructions (add `--style <file>` for an output style). Apply
    the proposed changes to the `after` copy only. Write `<work>/cases.json`:
    prompts taken from the user's history, each with its `expect` and, when
-   it should act, a `files` probe on a small fixture project. Say how many
-   runs will start (cases x arms x runs): each is a real model call on the
-   user's plan. Then
+   it should act, a `files` probe on a small fixture project. Every run is
+   a full session on the user's plan, on the model of their settings
+   (`--model` only to match the model they really use). Price it first:
+   one run of one case (`--only <id> --runs 1`), then cost x cases x arms
+   x runs. Above a few dollars, show that estimate and ask the go before
+   the batch. Then
    `node scripts/replay.cjs --arms before=<dir>,after=<dir> --cases
    <work>/cases.json --out <work>/run --runs 3`.
    Add a control: a third arm pointing at the same folder as `before`

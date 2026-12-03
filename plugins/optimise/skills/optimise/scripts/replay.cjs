@@ -16,6 +16,12 @@ const HOME = os.homedir();
 const RUNS_ROOT = path.join(HOME, ".cache/optimise/runs");
 const CLAUDE = process.env.OPTIMISE_CLAUDE_BIN || "claude";
 
+// The model the user works with every day: a trial on another model measures another model,
+// and --setting-sources project would not load it from the user settings on its own.
+function dailyModel(configDir = process.env.CLAUDE_CONFIG_DIR || path.join(HOME, ".claude")) {
+  try { return JSON.parse(fs.readFileSync(path.join(configDir, "settings.json"), "utf8")).model || null; } catch { return null; }
+}
+
 function excludes() {
   const dirs = new Set([path.join(HOME, ".claude"), process.env.CLAUDE_CONFIG_DIR].filter(Boolean));
   return JSON.stringify({ claudeMdExcludes: [...[...dirs].flatMap((d) => [`${d}/CLAUDE.md`, `${d}/rules/**`]), `${HOME}/CLAUDE.md`] });
@@ -85,7 +91,7 @@ function runOne(job, opts) {
   });
 }
 
-module.exports = { runOne, parse, excludes, fileChecks };
+module.exports = { runOne, parse, excludes, fileChecks, dailyModel };
 
 function summarize(results, armNames) {
   const table = {};
@@ -127,7 +133,7 @@ if (require.main === module) {
   if (arg("only")) suite.cases = suite.cases.filter((c) => c.id === arg("only"));
   const arms = Object.fromEntries(arg("arms").split(",").map((a) => a.split("=")));
   const opts = { suite, arms, casesDir: path.dirname(path.resolve(arg("cases"))), runs: Number(arg("runs", 3)),
-    jobs: Number(arg("jobs", 4)), model: arg("model"), effort: arg("effort"), timeout: Number(arg("timeout", 240000)) };
+    jobs: Number(arg("jobs", 4)), model: arg("model") || dailyModel(), effort: arg("effort"), timeout: Number(arg("timeout", 240000)) };
   replay(opts).then((results) => {
     fs.mkdirSync(arg("out"), { recursive: true });
     fs.writeFileSync(path.join(arg("out"), "results.json"), JSON.stringify(results, null, 1));

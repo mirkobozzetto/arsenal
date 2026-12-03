@@ -21,7 +21,8 @@ test("measures, interviews, trials, and writes nothing real before the go", () =
   }
   assert.match(SKILL, /Never\s+edit the user's real instructions before step 6/);
   assert.match(SKILL, /`after` copy only/);
-  assert.match(SKILL, /how many\s+runs will start/);
+  assert.match(SKILL, /Price it first/);
+  assert.match(SKILL, /ask the go before\s+the batch/);
   assert.match(SKILL, /A change the trial does not confirm is dropped/);
   assert.match(SKILL, /control=<before dir>/);
 });
