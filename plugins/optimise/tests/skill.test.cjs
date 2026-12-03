@@ -23,6 +23,7 @@ test("measures, interviews, trials, and writes nothing real before the go", () =
   assert.match(SKILL, /`after` copy only/);
   assert.match(SKILL, /how many\s+runs will start/);
   assert.match(SKILL, /A change the trial does not confirm is dropped/);
+  assert.match(SKILL, /control=<before dir>/);
 });
 
 test("every check a case may use exists in grade.cjs", () => {

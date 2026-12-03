@@ -46,6 +46,11 @@ edit the user's real instructions before step 6.
    user's plan. Then
    `node scripts/replay.cjs --arms before=<dir>,after=<dir> --cases
    <work>/cases.json --out <work>/run --runs 3`.
+   Add a control: a third arm pointing at the same folder as `before`
+   (`control=<before dir>`). Identical instructions that score differently
+   show the noise of a case: a gap between `before` and `after` no wider
+   than the gap between `before` and `control` proves nothing. Raise
+   `--runs` or rewrite the case.
    Read the replies in `<work>/run/results.json`, not only the table: a
    case that proves nothing is said so and rewritten. A change is confirmed
    when `after` beats `before` on its expectation and loses on no other
