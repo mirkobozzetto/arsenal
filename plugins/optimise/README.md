@@ -1,0 +1,74 @@
+# optimise
+
+Rules pile up: each correction becomes a line in `CLAUDE.md`, and nothing
+says whether that line helped, did nothing, or made another one fail.
+`/optimise` changes how Claude Code behaves one expectation at a time, and
+keeps a change only when a trial shows it works.
+
+---
+
+## Use
+
+```text
+/optimise
+/optimise "a question about a local change is an order"
+```
+
+1. **Measure.** A script reads your prompt history and counts, per week,
+   what you had to type: bare approvals, status questions, doubts, repeats.
+2. **Interview.** A form built from those numbers asks what you expected
+   instead. Each answer becomes an expectation with a check that counts it.
+3. **Diagnose.** For each expectation, the instructions that speak to it
+   and the cause: a contradiction, a buried line, a rule nothing enforces,
+   a skill that did not load, or nothing at all.
+4. **Propose.** One change per expectation, shown beside the original.
+5. **Trial.** Your real prompts are replayed against two copies of your
+   instructions, before and after, three times each. Checks grade every
+   reply: line length, last line, a file changed, a tool called.
+6. **Apply.** Only what you pick and the trial confirms, one commit per
+   file.
+7. **Follow up.** The same counters a week later.
+
+```text
+case | check                         before   after
+rename-question | done               0/3      3/3
+rename-question | notEndsWith        0/3      3/3
+rename-order | done                  3/3      3/3
+```
+
+## What a trial is, and is not
+
+Each run is a real model call on your plan, in a fresh folder that holds a
+copy of your `CLAUDE.md`, your rules and a small fixture project. Your real
+instructions are only read. A run loads the instructions alone: no skills,
+no hooks, no plugins, no earlier conversation. It shows how your
+instructions read a prompt, not a whole session.
+
+Runs live under `~/.cache/optimise/`. Requires Claude Code 2.1.335 or
+later and Node 20.
+
+## Install
+
+```bash
+/plugin install optimise@arsenal
+```
+
+Needs `node` and `git`. Claude Code only.
+
+## Tests
+
+```bash
+node --test plugins/optimise/tests/*.test.cjs
+```
+
+## Scripts
+
+| Script | Does |
+|---|---|
+| `measure.cjs` | Weekly friction counters from `history.jsonl` |
+| `arm.cjs` | Copies the instructions into an arm a trial can change |
+| `replay.cjs` | Replays the cases across arms and prints the table |
+| `grade.cjs` | The checks on one reply |
+
+Pairs with [`slim`](../slim): slim makes the instructions lighter and
+proves no rule was lost; optimise proves a rule changes what Claude does.

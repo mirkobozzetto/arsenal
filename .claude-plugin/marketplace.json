@@ -167,6 +167,22 @@
       "homepage": "https://github.com/mirkobozzetto/arsenal/tree/main/plugins/slim"
     },
     {
+      "name": "optimise",
+      "source": "./plugins/optimise",
+      "description": "Make Claude Code behave the way you expect, and prove each change first: /optimise measures the friction in your prompt history, interviews you, finds why an expectation fails and replays real prompts with and without the fix.",
+      "version": "0.1.0",
+      "category": "productivity",
+      "tags": [
+        "optimise",
+        "behavior",
+        "rules",
+        "claude-md",
+        "evals"
+      ],
+      "license": "MIT",
+      "homepage": "https://github.com/mirkobozzetto/arsenal/tree/main/plugins/optimise"
+    },
+    {
       "name": "review",
       "source": "./plugins/review",
       "description": "Deep code review driven by a short interview: read-only readers per angle, verified findings, each point routed to ship, issue, brief or propose.",
