@@ -1,0 +1,11 @@
+{
+  "name": "optimise",
+  "version": "0.1.0",
+  "description": "Make Claude Code behave the way you expect, and prove each change first: /optimise measures the friction in your prompt history, interviews you, finds why an expectation fails and replays real prompts with and without the fix.",
+  "author": {
+    "name": "Mirko Bozzetto",
+    "url": "https://github.com/mirkobozzetto"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/mirkobozzetto/arsenal/tree/main/plugins/optimise"
+}
