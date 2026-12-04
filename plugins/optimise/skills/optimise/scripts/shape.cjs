@@ -1,40 +1,16 @@
-// The shape of Claude's own replies, per week, from the session transcripts.
-// node shape.cjs [--weeks 8] [--max-line 80] [--max-lines 8] [--projects <dir>] [--json]
-// A reply is the text Claude wrote after its last tool call of a turn: what the user reads.
+// The shape of the agent's own replies, per week, from the harness's session files.
+// node shape.cjs [--harness <name|file>] [--weeks 8] [--max-line 80] [--max-lines 8] [--projects <dir>] [--json]
+// A reply is the text the agent wrote after its last tool call of a turn: what the user reads.
 // Counts: replies, share with a prose line over --max-line, share over --max-lines prose
 // lines, median prose lines. Code blocks, tables and indented code are not prose.
-const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
-const readline = require("node:readline");
+// --projects overrides the profile's sessions folder.
 const { prose } = require("./grade.cjs");
 const { week } = require("./measure.cjs");
+const { load } = require("./harness.cjs");
+const { readSession, sessionFiles } = require("./sessions.cjs");
 
-function isPrompt(o) {
-  if (o.type !== "user" || o.isSidechain || o.isMeta) return false;
-  const c = o.message?.content;
-  if (typeof c === "string") return !c.startsWith("<");
-  return Array.isArray(c) && c.some((x) => x.type === "text") && !c.some((x) => x.type === "tool_result");
-}
-
-// Replies of one transcript: [{ ts, text }]
-async function replies(file) {
-  const out = [];
-  let turn = null;
-  const close = () => { if (turn && turn.text.trim()) out.push({ ts: turn.ts, text: turn.text }); };
-  const rl = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
-  for await (const line of rl) {
-    let o; try { o = JSON.parse(line); } catch { continue; }
-    if (isPrompt(o)) { close(); turn = { ts: o.timestamp, text: "" }; continue; }
-    if (!turn || o.type !== "assistant" || o.isSidechain) continue;
-    for (const c of o.message?.content || []) {
-      if (c.type === "tool_use") turn.text = "";
-      if (c.type === "text") turn.text += (turn.text ? "\n\n" : "") + c.text;
-    }
-  }
-  close();
-  return out;
-}
+// Replies of one session file: [{ ts, text }]
+const replies = (file, format = "claude") => readSession(format, file).replies;
 
 function shape(all, { maxLine = 80, maxLines = 8 } = {}) {
   const weeks = {};
@@ -56,29 +32,16 @@ function shape(all, { maxLine = 80, maxLines = 8 } = {}) {
   return weeks;
 }
 
-function transcripts(root, since) {
-  const out = [];
-  const walk = (dir) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) { if (e.name !== "subagents") walk(p); } else if (e.name.endsWith(".jsonl") && fs.statSync(p).mtimeMs >= since) out.push(p);
-    }
-  };
-  walk(root);
-  return out;
-}
-
-module.exports = { replies, shape, isPrompt };
+module.exports = { replies, shape };
 
 if (require.main === module) {
   const arg = (n, f) => { const i = process.argv.indexOf(`--${n}`); return i > -1 ? process.argv[i + 1] : f; };
-  const config = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
+  const profile = load(arg("harness"));
   const weeksBack = Number(arg("weeks", 8));
   const since = Date.now() - weeksBack * 7 * 86400000;
   const opts = { maxLine: Number(arg("max-line", 80)), maxLines: Number(arg("max-lines", 8)) };
-  (async () => {
-    const all = [];
-    for (const f of transcripts(arg("projects", path.join(fs.realpathSync(config), "projects")), since)) all.push(...await replies(f));
+  (() => {
+    const all = sessionFiles(arg("projects", profile.sessions.dir), since).flatMap((f) => replies(f, profile.sessions.format));
     const weeks = shape(all.filter((r) => Date.parse(r.ts) >= since), opts);
     const keys = Object.keys(weeks).sort().slice(-weeksBack);
     if (process.argv.includes("--json")) { console.log(JSON.stringify(Object.fromEntries(keys.map((k) => [k, weeks[k]])), null, 1)); return; }

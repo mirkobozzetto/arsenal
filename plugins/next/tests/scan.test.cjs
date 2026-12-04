@@ -7,7 +7,8 @@ const test = require("node:test");
 
 const scanner = path.join(__dirname, "../skills/next/scripts/scan.cjs");
 
-function scan(tasks, frontmatter = "", flags = ["--json"]) {
+// --claude-code: the expected /ship:ship form must not depend on the shell running the test.
+function scan(tasks, frontmatter = "", flags = ["--json", "--claude-code"]) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "arsenal-next-"));
   const artifact = path.join(root, "docs/brief/demo");
   fs.mkdirSync(artifact, { recursive: true });

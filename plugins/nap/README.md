@@ -53,7 +53,8 @@ end it.
 ```
 
 Needs `node`, plus `hc`, `herdr` or `tmux` for the automatic wake-up.
-Claude Code only.
+Claude Code only. The main README gives the same steps by hand for Codex,
+Pi and OMP ([nap outside Claude Code](../../README.md#nap-outside-claude-code)).
 
 ## Tests
 

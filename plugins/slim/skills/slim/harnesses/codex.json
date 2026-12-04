@@ -1,0 +1,51 @@
+{
+  "name": "codex",
+  "docs": "https://learn.chatgpt.com/docs/agent-configuration/agents-md",
+  "home": "${CODEX_HOME:-~/.codex}",
+  "instructions": {
+    "user": [
+      [
+        "{home}/AGENTS.override.md",
+        "{home}/AGENTS.md"
+      ]
+    ],
+    "project": {
+      "from": "root",
+      "names": [
+        [
+          "AGENTS.override.md",
+          "AGENTS.md"
+        ]
+      ]
+    },
+    "maxBytes": 32768
+  },
+  "history": {
+    "format": "sessions"
+  },
+  "sessions": {
+    "format": "codex",
+    "dir": "{home}/sessions"
+  },
+  "headless": {
+    "command": [
+      "codex",
+      "exec",
+      "--json",
+      "--skip-git-repo-check",
+      "--ephemeral",
+      "--sandbox",
+      "workspace-write",
+      "-C",
+      "{dir}",
+      "{prompt}"
+    ],
+    "output": "codex",
+    "homeEnv": "CODEX_HOME",
+    "unlinked": [
+      "history.jsonl",
+      "sessions",
+      "archived_sessions"
+    ]
+  }
+}

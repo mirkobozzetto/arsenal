@@ -1,0 +1,22 @@
+{
+  "name": "nap",
+  "version": "1.0.1",
+  "description": "Session nap for Claude Code: /nap saves where the session stands with trace, then clears it and resumes it with next by itself, under Herdr, herdr or tmux. No question, no gesture.",
+  "author": {
+    "name": "Mirko Bozzetto",
+    "url": "https://github.com/mirkobozzetto"
+  },
+  "homepage": "https://github.com/mirkobozzetto/arsenal/tree/main/plugins/nap",
+  "repository": "https://github.com/mirkobozzetto/arsenal",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Nap",
+    "shortDescription": "Claude Code: save, clear and resume the session alone.",
+    "developerName": "Mirko Bozzetto",
+    "category": "Developer Tools",
+    "defaultPrompt": [
+      "Take a nap and resume this work."
+    ]
+  }
+}

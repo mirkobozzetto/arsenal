@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Weighs the instruction files Claude Code loads at launch from the current
-// directory, as listed in https://code.claude.com/docs/en/memory.
-//   weigh.cjs [--json] [--save <file>] [--compare <file>] [--window <tokens>]
+// Weighs the instruction files a harness loads at launch from the current
+// directory. Claude Code, as listed in https://code.claude.com/docs/en/memory;
+// another harness, from its profile (harness.cjs).
+//   weigh.cjs [--harness <name|file>] [--json] [--save <file>] [--compare <file>] [--window <tokens>]
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
+const { load, instructionFiles } = require("./harness.cjs");
 
 // ponytail: chars x ratio, measured at 0.4014 on French rules (03/11);
 // /context gives the exact count inside a session.
@@ -145,6 +147,32 @@ function discover(cwd) {
   return { files, total: { chars, tokens: Math.round(chars * TOKENS_PER_CHAR) } };
 }
 
+// Another harness: its profile's files, read whole, plus @ imports when it resolves them.
+function discoverHarness(profile, cwd) {
+  const files = [];
+  const seen = new Set();
+  const { imports: follows, maxBytes } = profile.instructions;
+  const add = (file, kind, depth = 0) => {
+    const real = fs.realpathSync(file);
+    if (seen.has(real)) return;
+    seen.add(real);
+    const raw = fs.readFileSync(file, "utf8");
+    const text = raw.trim();
+    files.push({ path: file, real, kind, chars: text.length, bytes: Buffer.byteLength(raw), tokens: Math.round(text.length * TOKENS_PER_CHAR) });
+    if (!follows || depth >= IMPORT_MAX_DEPTH) return;
+    for (const next of imports(file, real, text)) add(next, kind, depth + 1);
+  };
+  for (const file of instructionFiles(profile, cwd)) add(file, file.startsWith(profile.home + path.sep) ? "user" : "project");
+
+  const chars = files.reduce((sum, f) => sum + f.chars, 0);
+  const report = { harness: profile.name, files, total: { chars, tokens: Math.round(chars * TOKENS_PER_CHAR) } };
+  if (maxBytes) {
+    const used = files.filter((f) => f.kind === "project").reduce((sum, f) => sum + f.bytes, 0);
+    report.limit = { bytes: maxBytes, used, over: used > maxBytes };
+  }
+  return report;
+}
+
 const short = (p) => (p.startsWith(HOME + path.sep) ? "~" + p.slice(HOME.length) : p);
 const pct = (part, whole) => `${whole ? ((100 * part) / whole).toFixed(1) : "0.0"}%`;
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
@@ -158,7 +186,9 @@ function show(report, window) {
   const rows = [["file", "kind", "chars", "~tokens", "share"]];
   for (const f of report.files) rows.push([short(f.real), f.kind, f.chars, f.tokens, pct(f.tokens, report.total.tokens)]);
   rows.push(["total", "", report.total.chars, report.total.tokens, pct(report.total.tokens, window) + " of window"]);
-  return table(rows);
+  const { limit } = report;
+  const cap = limit && `\ncap ${limit.bytes} bytes: ${limit.used} used, ${limit.over ? `over by ${limit.used - limit.bytes}: the rest is cut` : "within"}`;
+  return table(rows) + (cap || "");
 }
 
 function compare(before, after, window) {
@@ -182,7 +212,8 @@ function main(argv) {
     return i < 0 ? null : argv[i + 1];
   };
   const window = Number(opt("--window")) || WINDOW_TOKENS;
-  const report = discover(process.cwd());
+  const profile = load(opt("--harness"));
+  const report = profile.name === "claude" ? discover(process.cwd()) : discoverHarness(profile, process.cwd());
   if (opt("--save")) fs.writeFileSync(opt("--save"), JSON.stringify(report, null, 2));
   if (argv.includes("--json")) return console.log(JSON.stringify(report, null, 2));
   if (opt("--compare")) return console.log(compare(JSON.parse(fs.readFileSync(opt("--compare"), "utf8")), report, window));
@@ -190,4 +221,4 @@ function main(argv) {
 }
 
 if (require.main === module) main(process.argv.slice(2));
-module.exports = { discover };
+module.exports = { discover, discoverHarness };

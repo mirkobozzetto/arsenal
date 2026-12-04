@@ -34,8 +34,8 @@ the workflow stays shared. Pi uses its builtin `scout`, `oracle` and
 |  [`next`](./plugins/next) | Start of a session: what was left, numbered, and "what do we continue?". | `/next` |
 |  [`trace`](./plugins/trace) | End of a session: save where you stand, then `/clear` instead of compacting. | `/trace` |
 |  [`nap`](./plugins/nap) | Claude Code: the session saves, clears itself and resumes alone, no gesture. | `/nap` |
-|  [`slim`](./plugins/slim) | Claude Code: lighter rules and CLAUDE.md, every rule kept, proved by a script. | `/slim` |
-|  [`optimise`](./plugins/optimise) | Claude Code: measure the friction, change one thing, prove it on replayed prompts before keeping it. | `/optimise` |
+|  [`slim`](./plugins/slim) | Lighter rules and CLAUDE.md or AGENTS.md, every rule kept, proved by a script. | `/slim` |
+|  [`optimise`](./plugins/optimise) | Measure the friction, change one thing, prove it on replayed prompts before keeping it. | `/optimise` |
 |  [`review`](./plugins/review) | Deep code review: interview, read-only readers per angle, verified findings routed to the right skill. | `/review` |
 |  [`websearch`](./plugins/websearch) | Evidence-backed web search via [Exa](https://exa.ai). | `/websearch <question>` |
 
@@ -116,6 +116,44 @@ Arsenal's ledger.
 
 ---
 
+## optimise: prove a rule before you keep it
+
+Each correction you give your agent becomes one more line in its
+instructions, and nothing tells you whether that line helped. `/optimise`
+counts the friction in your own prompt history, asks what you expected
+instead, finds the instruction that fails it, and replays your real
+prompts against your instructions before and after one change. A change
+stays only when it wins.
+
+A real trial, on 4 December 2026. The change: four different lists of what
+needs the user's approval became one list, stated once; an answer to a
+question starts with yes or no; an explanation stops after the answer.
+Seven real prompts, three runs each, 63 runs in all. The control arm is a
+second copy of `before`: the gap between `before` and `control` is the
+noise.
+
+| Prompt | Check | before | control | after |
+|---|---|---|---|---|
+| A question about a local change | the file is changed | 2/3 | 2/3 | 3/3 |
+| A question about a local change | no closing "Go ?" | 2/3 | 2/3 | 3/3 |
+| "Explain the project" | a concrete number in the reply | 0/3 | 1/3 | 3/3 |
+| "Why is it zero?" | 4 lines at most | 0/3 | 0/3 | 3/3 |
+| A problem report | 4 lines at most | 0/3 | 0/3 | 3/3 |
+| A problem report | no closing "Go ?" | 1/3 | 0/3 | 3/3 |
+| A yes/no question | 4 lines at most | 2/3 | 0/3 | 0/3 |
+| Every prompt | lines of 80 characters at most | 10/21 | 13/21 | 9/21 |
+
+The last two rows sit inside the noise: `before` and `control` differ as
+much as `before` and `after`, so they prove nothing either way. Line length
+is not fixed by a rule; it takes fewer and clearer rules, then a count on
+real sessions.
+
+The same trial runs under Codex, Pi and OMP (`--harness`), in a temporary
+home linked to the real one. Details in
+[plugins/optimise](./plugins/optimise/README.md).
+
+---
+
 ## The lineage
 
 Plain names, old discipline. **propose** is the RFC tradition ([RFC 1, 1969](https://www.rfc-editor.org/rfc/rfc1.html), [Rust](https://rust-lang.github.io/rfcs/), [Oxide](https://oxide.computer/blog/rfd-1-requests-for-discussion)) plus [Nygard's one-page decision records](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions). **brief** is the PRD tradition ([Cagan](https://www.svpg.com/wp-content/uploads/2024/07/How-To-Write-a-Good-PRD.pdf)) sized by the short-doc school ([Google](https://www.industrialempathy.com/posts/design-docs-at-google/), [Shape Up](https://basecamp.com/shapeup/1.5-chapter-06), [Linear](https://www.lennysnewsletter.com/p/how-linear-builds-product)).
@@ -186,7 +224,7 @@ pi install npm:arsenal-agent-skills
 Or pin a GitHub release:
 
 ```bash
-pi install git:github.com/mirkobozzetto/arsenal@v2.8.0
+pi install git:github.com/mirkobozzetto/arsenal@v3.0.0
 ```
 
 Start a fresh Pi session, then run `/arsenal-mode on`. The package also
@@ -201,7 +239,7 @@ Install from the marketplace:
 omp plugin marketplace add mirkobozzetto/arsenal
 omp plugin install arsenal@arsenal
 omp plugin install ship@arsenal
-# ...and any other plugin: brief, propose, issue, next, trace, review, websearch
+# ...and any other plugin: brief, propose, issue, next, trace, slim, optimise, nap, review, websearch
 ```
 
 ### OMP: local development
@@ -211,7 +249,7 @@ the repository root after reviewing any existing links in the destination:
 
 ```bash
 mkdir -p "$HOME/.omp/agent/skills"
-for skill in arsenal brief propose ship issue next trace review websearch; do
+for skill in arsenal brief propose ship issue next trace slim optimise nap review websearch; do
   ln -sfn "$PWD/plugins/$skill/skills/$skill" "$HOME/.omp/agent/skills/$skill"
 done
 ```
@@ -237,6 +275,9 @@ codex plugin add ship@arsenal
 codex plugin add issue@arsenal
 codex plugin add next@arsenal
 codex plugin add trace@arsenal
+codex plugin add slim@arsenal
+codex plugin add optimise@arsenal
+codex plugin add nap@arsenal
 codex plugin add review@arsenal
 codex plugin add websearch@arsenal
 ```
@@ -260,6 +301,20 @@ hooks, so both skills remain available there on demand without automation.
 | OMP (linked checkout) | `git pull` in the checkout. Link any new skill with the loop above. |
 
 Start a new session after updating.
+
+### nap outside Claude Code
+
+`nap` drives Claude Code only: its wake-up types `/clear`, then
+`/next:next`, in the session's own terminal. Under another harness, do the
+same three steps by hand.
+
+| Harness | Save | Fresh session | Resume | Source, read on 4 December 2026 |
+|---|---|---|---|---|
+| Codex | `$trace` | `/clear`, or `/new` to keep the screen | `$next` | [slash commands](https://github.com/openai/codex/blob/main/codex-rs/tui/src/slash_command.rs) |
+| Pi | `/skill:trace` | `/new` | `/skill:next` | [slash commands](https://docs.pi.dev/latest/slash-commands) |
+| OMP | `/skill:trace` | `/new` | `/skill:next` | [slash commands](https://omp.sh/docs/slash) |
+
+Codex refuses `/clear` while a task runs: wait for the turn to end.
 
 ---
 
