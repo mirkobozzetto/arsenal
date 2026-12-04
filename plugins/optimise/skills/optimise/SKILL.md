@@ -20,6 +20,8 @@ edit the user's real instructions before step 6.
    Then `node scripts/shape.cjs --weeks 8`: the shape of Claude's own
    replies, per week (a line over 80 characters, a reply over 8 lines, the
    median length). `--max-line` and `--max-lines` take the user's limits.
+   Outside Claude Code, add `--harness <codex|pi|omp|profile file>` to
+   both: it reads that harness's prompts and sessions.
 2. **Interview.** Read the user's profile first,
    `${CLAUDE_CONFIG_DIR:-~/.claude}/optimise/profile.md`: what they already
    expect, with the date and their words. Never ask again what it answers.

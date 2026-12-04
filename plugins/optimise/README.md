@@ -65,8 +65,9 @@ node --test plugins/optimise/tests/*.test.cjs
 
 | Script | Does |
 |---|---|
-| `measure.cjs` | Weekly friction counters from `history.jsonl` |
-| `shape.cjs` | Weekly shape of Claude's replies: long lines, long replies |
+| `measure.cjs` | Weekly friction counters from the prompts the user typed |
+| `shape.cjs` | Weekly shape of the agent's replies: long lines, long replies |
+| `sessions.cjs` | Reads one session file of Claude Code, Codex or Pi and OMP |
 | `arm.cjs` | Copies the instructions into an arm a trial can change |
 | `replay.cjs` | Replays the cases across arms and prints the table |
 | `grade.cjs` | The checks on one reply |
@@ -100,8 +101,9 @@ needs one file in `~/.config/arsenal/harnesses/<name>.json`, no code:
 - `history.format`: `jsonl` with the field names and a `unit` of `s` or
   `ms`, `sqlite` with a `query` returning `text`, `time` and optional `n`,
   or `sessions` when prompts live only in the sessions.
-- `sessions.format`: `claude`, `codex` or `pi`, the session file layouts
-  read today.
+- `sessions.format`: `claude`, `codex` or `pi`. Codex prompts come from
+  its sessions: Codex Desktop writes none to `history.jsonl`. Sessions
+  Codex starts itself (`exec`, subagents) are skipped.
 
 `node scripts/harness.cjs --harness <name or file>` prints the resolved
 profile and the instruction files it finds. Without `--harness`,

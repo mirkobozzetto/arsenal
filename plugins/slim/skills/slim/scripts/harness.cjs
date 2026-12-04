@@ -96,7 +96,11 @@ function prompts(profile) {
       return db.prepare(h.query).all().map((r) => ({ ts: toMs(r.time, h.unit), text: String(r.text), n: r.n ?? 1 }));
     } finally { db.close(); }
   }
-  if (h.format === "sessions") throw new Error(`${profile.name} keeps no prompt history: prompts are read from the sessions`);
+  if (h.format === "sessions") {
+    const { readSession, sessionFiles } = require("./sessions.cjs");
+    return sessionFiles(profile.sessions.dir).flatMap((f) => readSession(profile.sessions.format, f).prompts)
+      .map((p) => ({ ts: Date.parse(p.ts), text: p.text, n: 1 }));
+  }
   throw new Error(`${profile.name}: unknown history format ${h.format}`);
 }
 

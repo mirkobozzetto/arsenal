@@ -1,11 +1,11 @@
 // Friction counters from the prompt history, per week (Monday, UTC).
-// node measure.cjs [--weeks 8] [--history <file>] [--signals <file.json>] [--json]
+// node measure.cjs [--harness <name|file>] [--weeks 8] [--history <file>] [--signals <file.json>] [--json]
+// The harness profile says where the prompts live; --history overrides its file.
 // Counts only what the human typed: slash commands, shell escapes and prompts
 // sent by other sessions or hooks are skipped.
 // A signals file overrides the defaults: { "skip": "<regex>", "counters": { "<name>": "<regex>" } }.
 const fs = require("node:fs");
-const os = require("node:os");
-const path = require("node:path");
+const { load, prompts } = require("./harness.cjs");
 
 const BUILT_IN_SKIP = /^(<|\/|!|\[\{)/;
 const DEFAULTS = {
@@ -26,17 +26,18 @@ function week(ts) {
   return d.toISOString().slice(0, 10);
 }
 
-function measure(lines, signals = DEFAULTS) {
+// rows: [{ ts (ms), text, n }]. n counts a prompt typed n times.
+// ponytail: OMP stores a repeated prompt once, at its last date: all n land in that week.
+function measure(rows, signals = DEFAULTS) {
   const skip = signals.skip ? new RegExp(signals.skip, "i") : null;
   const counters = Object.entries(signals.counters).map(([name, re]) => [name, new RegExp(re, "i")]);
   const weeks = {};
-  for (const line of lines) {
-    let o; try { o = JSON.parse(line); } catch { continue; }
-    const text = String(o.display || "").trim();
+  for (const { ts, text: raw, n = 1 } of rows) {
+    const text = String(raw || "").trim();
     if (!text || BUILT_IN_SKIP.test(text) || (skip && skip.test(text))) continue;
-    const w = (weeks[week(o.timestamp)] ||= { messages: 0 });
-    w.messages++;
-    for (const [name, re] of counters) if (re.test(text)) w[name] = (w[name] || 0) + 1;
+    const w = (weeks[week(ts)] ||= { messages: 0 });
+    w.messages += n;
+    for (const [name, re] of counters) if (re.test(text)) w[name] = (w[name] || 0) + n;
   }
   return weeks;
 }
@@ -45,9 +46,10 @@ module.exports = { measure, week, DEFAULTS };
 
 if (require.main === module) {
   const arg = (n, f) => { const i = process.argv.indexOf(`--${n}`); return i > -1 ? process.argv[i + 1] : f; };
-  const config = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
+  const profile = load(arg("harness"));
+  if (arg("history")) profile.history.path = arg("history");
   const signals = arg("signals") ? { ...DEFAULTS, ...JSON.parse(fs.readFileSync(arg("signals"), "utf8")) } : DEFAULTS;
-  const all = measure(fs.readFileSync(arg("history", path.join(config, "history.jsonl")), "utf8").split("\n"), signals);
+  const all = measure(prompts(profile), signals);
   const keys = Object.keys(all).sort().slice(-Number(arg("weeks", 8)));
   if (process.argv.includes("--json")) {
     console.log(JSON.stringify(Object.fromEntries(keys.map((k) => [k, all[k]])), null, 1));
