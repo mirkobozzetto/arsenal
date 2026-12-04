@@ -30,12 +30,22 @@
     "format": "pi",
     "dir": "{home}/sessions"
   },
-  "headless": [
-    "omp",
-    "-p",
-    "--mode",
-    "json",
-    "--no-session",
-    "{prompt}"
-  ]
+  "headless": {
+    "command": [
+      "omp",
+      "-p",
+      "--mode",
+      "json",
+      "--no-session",
+      "{prompt}"
+    ],
+    "output": "pi",
+    "homeEnv": "PI_CODING_AGENT_DIR",
+    "unlinked": [
+      "sessions",
+      "history.db",
+      "history.db-shm",
+      "history.db-wal"
+    ]
+  }
 }

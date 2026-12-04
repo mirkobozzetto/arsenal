@@ -27,13 +27,25 @@
     "format": "codex",
     "dir": "{home}/sessions"
   },
-  "headless": [
-    "codex",
-    "exec",
-    "--json",
-    "--skip-git-repo-check",
-    "-C",
-    "{dir}",
-    "{prompt}"
-  ]
+  "headless": {
+    "command": [
+      "codex",
+      "exec",
+      "--json",
+      "--skip-git-repo-check",
+      "--ephemeral",
+      "--sandbox",
+      "workspace-write",
+      "-C",
+      "{dir}",
+      "{prompt}"
+    ],
+    "output": "codex",
+    "homeEnv": "CODEX_HOME",
+    "unlinked": [
+      "history.jsonl",
+      "sessions",
+      "archived_sessions"
+    ]
+  }
 }

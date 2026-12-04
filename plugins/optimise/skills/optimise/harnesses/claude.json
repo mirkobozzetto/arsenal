@@ -3,13 +3,41 @@
   "docs": "https://code.claude.com/docs/en/memory",
   "home": "${CLAUDE_CONFIG_DIR:-~/.claude}",
   "instructions": {
-    "user": ["{home}/CLAUDE.md", "{home}/rules/**/*.md"],
+    "user": [
+      "{home}/CLAUDE.md",
+      "{home}/rules/**/*.md"
+    ],
     "project": {
       "from": "ancestors",
-      "names": ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md", ".claude/rules/**/*.md"]
+      "names": [
+        "CLAUDE.md",
+        ".claude/CLAUDE.md",
+        "CLAUDE.local.md",
+        ".claude/rules/**/*.md"
+      ]
     }
   },
-  "history": { "format": "jsonl", "path": "{home}/history.jsonl", "text": "display", "time": "timestamp", "unit": "ms" },
-  "sessions": { "format": "claude", "dir": "{home}/projects" },
-  "headless": ["claude", "-p", "{prompt}", "--output-format", "stream-json", "--verbose"]
+  "history": {
+    "format": "jsonl",
+    "path": "{home}/history.jsonl",
+    "text": "display",
+    "time": "timestamp",
+    "unit": "ms"
+  },
+  "sessions": {
+    "format": "claude",
+    "dir": "{home}/projects"
+  },
+  "headless": {
+    "command": [
+      "claude",
+      "-p",
+      "{prompt}",
+      "--output-format",
+      "stream-json",
+      "--verbose"
+    ],
+    "output": "claude",
+    "homeEnv": "CLAUDE_CONFIG_DIR"
+  }
 }

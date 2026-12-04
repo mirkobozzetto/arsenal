@@ -14,7 +14,7 @@ test("every bundled profile loads, and claude is the default", () => {
   for (const name of ["claude", "codex", "pi", "omp"]) {
     const p = load(name, { env: {} });
     assert.equal(p.name, name);
-    assert.ok(p.instructions && p.history && p.sessions && p.headless.includes("{prompt}"), name);
+    assert.ok(p.instructions && p.history && p.sessions && p.headless.command.includes("{prompt}") && p.headless.output, name);
   }
   assert.equal(load(undefined, { env: {} }).name, "claude");
   assert.equal(load(undefined, { env: { ARSENAL_HARNESS: "pi" } }).name, "pi");
@@ -48,7 +48,7 @@ test("a fictitious harness plugs in by one profile file", () => {
     },
     history: { format: "jsonl", path: "{home}/log.jsonl", text: "msg", time: "at", unit: "ms" },
     sessions: { format: "pi", dir: "{home}/sessions" },
-    headless: ["prime", "run", "--cwd", "{dir}", "{prompt}"],
+    headless: { command: ["prime", "run", "--cwd", "{dir}", "{prompt}"], output: "pi", homeEnv: "PRIME_HOME" },
   };
   const file = path.join(root, "prime.json");
   write(file, JSON.stringify(profile));

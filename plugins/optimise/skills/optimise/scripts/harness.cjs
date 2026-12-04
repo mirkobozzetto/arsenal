@@ -104,7 +104,13 @@ function prompts(profile) {
   throw new Error(`${profile.name}: unknown history format ${h.format}`);
 }
 
-const headless = (profile, vars) => profile.headless.map((a) => a.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m));
+// The headless command, with extra options placed before the prompt.
+function headless(profile, vars, extra = []) {
+  const command = [...profile.headless.command];
+  const at = command.indexOf("{prompt}");
+  command.splice(at < 0 ? command.length : at, 0, ...extra);
+  return command.map((a) => a.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m));
+}
 
 module.exports = { load, instructionFiles, prompts, headless, BUNDLED };
 
