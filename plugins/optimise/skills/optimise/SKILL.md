@@ -17,6 +17,9 @@ edit the user's real instructions before step 6.
    repeats, swearing, requests to explain. Show the table and the two or
    three counters that are high or rising. A `--signals <file.json>` gives
    the user's own patterns and the prompts to skip (sent by other sessions).
+   Then `node scripts/shape.cjs --weeks 8`: the shape of Claude's own
+   replies, per week (a line over 80 characters, a reply over 8 lines, the
+   median length). `--max-line` and `--max-lines` take the user's limits.
 2. **Interview.** One form, built from the numbers, never a fixed list: one
    question per counter kept, quoting two real prompts from the history,
    asking what the user expected instead. An argument narrows the
@@ -32,6 +35,8 @@ edit the user's real instructions before step 6.
    - not enforced: it is checkable, and only prose asks for it;
    - not loaded: it lives in a skill or a `paths:` rule that did not load;
    - absent: nothing says it.
+   When the slim skill is installed, weigh the instructions with its
+   `weigh.cjs`: a heavy file makes "buried" the likely cause.
 4. **Propose.** One change per expectation, the smallest that removes the
    cause: rewrite or remove a sentence, state a list once and point to it,
    move a checkable rule with no exception into a hook, add the missing
@@ -62,7 +67,10 @@ edit the user's real instructions before step 6.
    keep some changes and not others. Write only those, one commit per file
    in the repository that holds it, `chore(rules): optimise <file>`.
    `git revert` undoes it.
-7. **Follow up.** Run step 1 again a week later and show the counter
+   Then, when the slim skill is installed, run `/slim` on each changed
+   file: the rules stay light, and its check proves that nothing but the
+   validated change moved.
+7. **Follow up.** Run step 1 again a week later and show each counter
    beside its value before the change. A counter that did not move sends
    its expectation back to step 3.
 
@@ -86,6 +94,11 @@ refused. Never give a case a tool that reaches a real account, database or
 remote.
 
 ## Limits
+
+A hook cannot stop a reply before the user reads it: a `Stop` hook runs
+once the reply is written, so it can only ask for a second, shorter one.
+Form (length, lines) is fixed by fewer and clearer rules, then counted by
+`shape.cjs` on real sessions.
 
 A run loads the instructions only: no skills, no hooks, no plugins, no
 conversation before the prompt. It shows how the instructions read a
