@@ -96,6 +96,7 @@ needs one file in `~/.config/arsenal/harnesses/<name>.json`, no code:
 - `user` and `names`: a path, a glob, or a list where the first non-empty
   file wins. `from`: `ancestors` (every parent folder) or `root` (from the
   Git root down to the current folder). `maxBytes`: the harness's cap.
+  `imports: true` when the harness resolves `@file` imports.
 - `history.format`: `jsonl` with the field names and a `unit` of `s` or
   `ms`, `sqlite` with a `query` returning `text`, `time` and optional `n`,
   or `sessions` when prompts live only in the sessions.

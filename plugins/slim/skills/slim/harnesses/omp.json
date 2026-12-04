@@ -1,0 +1,41 @@
+{
+  "name": "omp",
+  "docs": "https://github.com/can1357/oh-my-pi/blob/main/docs/context-files.md",
+  "home": "${PI_CODING_AGENT_DIR:-~/.omp/agent}",
+  "instructions": {
+    "user": [
+      "{home}/AGENTS.md",
+      "{home}/RULES.md"
+    ],
+    "project": {
+      "from": "ancestors",
+      "names": [
+        [
+          ".omp/AGENTS.md",
+          "AGENTS.md",
+          "CLAUDE.md"
+        ],
+        ".omp/RULES.md"
+      ]
+    },
+    "imports": true
+  },
+  "history": {
+    "format": "sqlite",
+    "path": "{home}/history.db",
+    "query": "SELECT prompt AS text, created_at AS time, use_count AS n FROM history ORDER BY created_at",
+    "unit": "s"
+  },
+  "sessions": {
+    "format": "pi",
+    "dir": "{home}/sessions"
+  },
+  "headless": [
+    "omp",
+    "-p",
+    "--mode",
+    "json",
+    "--no-session",
+    "{prompt}"
+  ]
+}

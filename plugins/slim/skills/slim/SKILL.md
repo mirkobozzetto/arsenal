@@ -15,7 +15,9 @@ Talk in the conversation language.
 
 1. **Weigh.** `node scripts/weigh.cjs --save <work>/before.json`. Show its
    table: every file loaded at launch, its size and its share. An argument
-   narrows the files to slim; the weighing stays whole.
+   narrows the files to slim; the weighing stays whole. Outside Claude
+   Code, add `--harness <codex|pi|omp|profile file>` to every weigh.cjs
+   call: it weighs that harness's instruction files and its size cap.
 2. **Sort.** Read each file and give every block one destination:
    - stays loaded: a rule every session needs, kept short;
    - skill: a procedure, or a block for one kind of task. It becomes

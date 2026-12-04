@@ -1,0 +1,18 @@
+{
+  "name": "pi",
+  "docs": "https://docs.pi.dev/latest/configuration",
+  "home": "${PI_CODING_AGENT_DIR:-~/.pi/agent}",
+  "instructions": {
+    "user": [
+      ["{home}/AGENTS.override.md", "{home}/AGENTS.md", "{home}/AGENTS.MD", "{home}/CLAUDE.md", "{home}/CLAUDE.MD"],
+      "{home}/APPEND_SYSTEM.md"
+    ],
+    "project": {
+      "from": "ancestors",
+      "names": [["AGENTS.override.md", "AGENTS.md", "AGENTS.MD", "CLAUDE.md", "CLAUDE.MD"], ".pi/APPEND_SYSTEM.md"]
+    }
+  },
+  "history": { "format": "sessions" },
+  "sessions": { "format": "pi", "dir": "${PI_CODING_AGENT_SESSION_DIR:-{home}/sessions}" },
+  "headless": ["pi", "-p", "--mode", "json", "--no-session", "{prompt}"]
+}
