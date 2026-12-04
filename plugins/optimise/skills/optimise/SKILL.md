@@ -20,13 +20,19 @@ edit the user's real instructions before step 6.
    Then `node scripts/shape.cjs --weeks 8`: the shape of Claude's own
    replies, per week (a line over 80 characters, a reply over 8 lines, the
    median length). `--max-line` and `--max-lines` take the user's limits.
-2. **Interview.** One form, built from the numbers, never a fixed list: one
-   question per counter kept, quoting two real prompts from the history,
-   asking what the user expected instead. An argument narrows the
-   interview to that expectation. Write each answer in
-   `<work>/expectations.md` as one sentence plus the check that counts it
-   (a key of `scripts/grade.cjs`, or a file state). An expectation no check
-   can count is kept apart and said so: it cannot be trialled.
+2. **Interview.** Read the user's profile first,
+   `${CLAUDE_CONFIG_DIR:-~/.claude}/optimise/profile.md`: what they already
+   expect, with the date and their words. Never ask again what it answers.
+   Then one form, built from the numbers: one question per counter kept
+   that the profile does not cover, quoting two real prompts from the
+   history. Every question keeps a free answer and a "Cut and discuss"
+   option. Then a second form that refines each answer: a threshold, an
+   example the user would accept, what to keep. An argument narrows the
+   interview to that expectation. Write each expectation in
+   `<work>/expectations.md` and in the profile as one sentence plus the
+   check that counts it (a key of `scripts/grade.cjs`, a file state, or
+   "user judges"). An expectation no check can count is kept apart and
+   said so: it cannot be trialled.
 3. **Diagnose.** For each expectation, read everything that speaks to it:
    `CLAUDE.md`, rules, the output style, text injected by plugins and hooks.
    Name one cause, with the passages:
@@ -59,6 +65,11 @@ edit the user's real instructions before step 6.
    show the noise of a case: a gap between `before` and `after` no wider
    than the gap between `before` and `control` proves nothing. Raise
    `--runs` or rewrite the case.
+   For a matter of taste (layout, tone, how digestible a reply is), the
+   user judges, not a check: one form question per case, one option per
+   arm with the real reply as its text, letters shuffled per question, and
+   "Cut and discuss". Reveal the arms after the answers. One letter picked
+   every time hints at a position bias: say so.
    Read the replies in `<work>/run/results.json`, not only the table: a
    case that proves nothing is said so and rewritten. A change is confirmed
    when `after` beats `before` on its expectation and loses on no other

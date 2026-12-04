@@ -25,6 +25,9 @@ test("measures, interviews, trials, and writes nothing real before the go", () =
   assert.match(SKILL, /ask the go before\s+the batch/);
   assert.match(SKILL, /A change the trial does not confirm is dropped/);
   assert.match(SKILL, /control=<before dir>/);
+  assert.match(SKILL, /optimise\/profile\.md/);
+  assert.match(SKILL, /second form that refines each answer/);
+  assert.match(SKILL, /the\s+user judges, not a check/);
   assert.match(SKILL, /run `\/slim` on each changed\s+file/);
 });
 
