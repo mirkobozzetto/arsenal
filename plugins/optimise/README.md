@@ -44,6 +44,12 @@ instructions are only read. A run loads the instructions alone: no skills,
 no hooks, no plugins, no earlier conversation. It shows how your
 instructions read a prompt, not a whole session.
 
+Under Codex, Pi or OMP (`--harness`), a run uses that harness's headless
+command (`codex exec`, `pi -p`, `omp -p`) in a temporary home: links to
+your real one, so the same model, login and extensions, but the arm's
+instruction files and no history or session written. Extensions still
+load there, unlike Claude Code runs. Codex reports no price.
+
 Runs live under `~/.cache/optimise/`. Requires Claude Code 2.1.335 or
 later and Node 22 (Node 20 reached end of life on 30 April 2026).
 

@@ -65,6 +65,11 @@ edit the user's real instructions before step 6.
    the batch. Then
    `node scripts/replay.cjs --arms before=<dir>,after=<dir> --cases
    <work>/cases.json --out <work>/run --runs 3`.
+   Outside Claude Code, pass the same `--harness` to `arm.cjs` and
+   `replay.cjs`: an arm holds that harness's user instruction files, and
+   each run uses its headless command in a temporary home linked to the
+   real one, so its model, login and extensions stay those of every day.
+   Codex reports no price: count its runs instead.
    Add a control: a third arm pointing at the same folder as `before`
    (`control=<before dir>`). Identical instructions that score differently
    show the noise of a case: a gap between `before` and `after` no wider
