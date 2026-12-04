@@ -66,6 +66,7 @@ node --test plugins/optimise/tests/*.test.cjs
 | Script | Does |
 |---|---|
 | `measure.cjs` | Weekly friction counters from `history.jsonl` |
+| `shape.cjs` | Weekly shape of Claude's replies: long lines, long replies |
 | `arm.cjs` | Copies the instructions into an arm a trial can change |
 | `replay.cjs` | Replays the cases across arms and prints the table |
 | `grade.cjs` | The checks on one reply |
