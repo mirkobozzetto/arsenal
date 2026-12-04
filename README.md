@@ -224,7 +224,7 @@ pi install npm:arsenal-agent-skills
 Or pin a GitHub release:
 
 ```bash
-pi install git:github.com/mirkobozzetto/arsenal@v2.8.0
+pi install git:github.com/mirkobozzetto/arsenal@v3.0.0
 ```
 
 Start a fresh Pi session, then run `/arsenal-mode on`. The package also
@@ -239,7 +239,7 @@ Install from the marketplace:
 omp plugin marketplace add mirkobozzetto/arsenal
 omp plugin install arsenal@arsenal
 omp plugin install ship@arsenal
-# ...and any other plugin: brief, propose, issue, next, trace, review, websearch
+# ...and any other plugin: brief, propose, issue, next, trace, slim, optimise, nap, review, websearch
 ```
 
 ### OMP: local development
@@ -249,7 +249,7 @@ the repository root after reviewing any existing links in the destination:
 
 ```bash
 mkdir -p "$HOME/.omp/agent/skills"
-for skill in arsenal brief propose ship issue next trace review websearch; do
+for skill in arsenal brief propose ship issue next trace slim optimise nap review websearch; do
   ln -sfn "$PWD/plugins/$skill/skills/$skill" "$HOME/.omp/agent/skills/$skill"
 done
 ```
@@ -275,6 +275,9 @@ codex plugin add ship@arsenal
 codex plugin add issue@arsenal
 codex plugin add next@arsenal
 codex plugin add trace@arsenal
+codex plugin add slim@arsenal
+codex plugin add optimise@arsenal
+codex plugin add nap@arsenal
 codex plugin add review@arsenal
 codex plugin add websearch@arsenal
 ```

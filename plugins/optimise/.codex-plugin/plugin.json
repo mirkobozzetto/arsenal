@@ -1,0 +1,22 @@
+{
+  "name": "optimise",
+  "version": "0.2.0",
+  "description": "Make your agent (Claude Code, Codex, Pi, OMP, or any harness with a profile file) behave the way you expect, and prove each change first: /optimise measures the friction in your prompt history, interviews you, finds why an expectation fails and replays real prompts with and without the fix.",
+  "author": {
+    "name": "Mirko Bozzetto",
+    "url": "https://github.com/mirkobozzetto"
+  },
+  "homepage": "https://github.com/mirkobozzetto/arsenal/tree/main/plugins/optimise",
+  "repository": "https://github.com/mirkobozzetto/arsenal",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Optimise",
+    "shortDescription": "Prove an instruction change on replayed prompts before keeping it.",
+    "developerName": "Mirko Bozzetto",
+    "category": "Developer Tools",
+    "defaultPrompt": [
+      "Measure the friction in my prompt history."
+    ]
+  }
+}
