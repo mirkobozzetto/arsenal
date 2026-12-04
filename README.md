@@ -34,8 +34,8 @@ the workflow stays shared. Pi uses its builtin `scout`, `oracle` and
 |  [`next`](./plugins/next) | Start of a session: what was left, numbered, and "what do we continue?". | `/next` |
 |  [`trace`](./plugins/trace) | End of a session: save where you stand, then `/clear` instead of compacting. | `/trace` |
 |  [`nap`](./plugins/nap) | Claude Code: the session saves, clears itself and resumes alone, no gesture. | `/nap` |
-|  [`slim`](./plugins/slim) | Claude Code: lighter rules and CLAUDE.md, every rule kept, proved by a script. | `/slim` |
-|  [`optimise`](./plugins/optimise) | Claude Code: measure the friction, change one thing, prove it on replayed prompts before keeping it. | `/optimise` |
+|  [`slim`](./plugins/slim) | Lighter rules and CLAUDE.md or AGENTS.md, every rule kept, proved by a script. | `/slim` |
+|  [`optimise`](./plugins/optimise) | Measure the friction, change one thing, prove it on replayed prompts before keeping it. | `/optimise` |
 |  [`review`](./plugins/review) | Deep code review: interview, read-only readers per angle, verified findings routed to the right skill. | `/review` |
 |  [`websearch`](./plugins/websearch) | Evidence-backed web search via [Exa](https://exa.ai). | `/websearch <question>` |
 
@@ -260,6 +260,20 @@ hooks, so both skills remain available there on demand without automation.
 | OMP (linked checkout) | `git pull` in the checkout. Link any new skill with the loop above. |
 
 Start a new session after updating.
+
+### nap outside Claude Code
+
+`nap` drives Claude Code only: its wake-up types `/clear`, then
+`/next:next`, in the session's own terminal. Under another harness, do the
+same three steps by hand.
+
+| Harness | Save | Fresh session | Resume | Source, read on 4 December 2026 |
+|---|---|---|---|---|
+| Codex | `$trace` | `/clear`, or `/new` to keep the screen | `$next` | [slash commands](https://github.com/openai/codex/blob/main/codex-rs/tui/src/slash_command.rs) |
+| Pi | `/skill:trace` | `/new` | `/skill:next` | [slash commands](https://docs.pi.dev/latest/slash-commands) |
+| OMP | `/skill:trace` | `/new` | `/skill:next` | [slash commands](https://omp.sh/docs/slash) |
+
+Codex refuses `/clear` while a task runs: wait for the turn to end.
 
 ---
 
