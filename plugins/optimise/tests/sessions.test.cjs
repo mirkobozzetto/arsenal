@@ -19,7 +19,7 @@ const codexLines = () => {
   const item = (payload) => ({ timestamp: TS, type: "response_item", payload });
   const event = (payload) => ({ timestamp: TS, type: "event_msg", payload });
   return [
-    { timestamp: TS, type: "session_meta", payload: { id: "s" } },
+    { timestamp: TS, type: "session_meta", payload: { id: "s", source: "vscode" } },
     item({ type: "message", role: "developer", content: [{ type: "input_text", text: "system" }] }),
     item({ type: "message", role: "user", content: [
       { type: "input_text", text: "# AGENTS.md instructions for /repo\n\nrules" },
@@ -59,6 +59,16 @@ test("codex sessions: typed prompts without injected context, one reply per turn
   });
 });
 
+test("codex sessions run by exec or a subagent are not the user's", () => {
+  const dir = tmp();
+  for (const [name, source] of [["exec", "exec"], ["sub", { subagent: { thread_spawn: {} } }]]) {
+    const lines = codexLines();
+    lines[0].payload.source = source;
+    write(path.join(dir, `${name}.jsonl`), lines);
+    assert.deepEqual(readSession("codex", path.join(dir, `${name}.jsonl`)), { prompts: [], replies: [] });
+  }
+});
+
 test("pi sessions: the text after the last tool call of each turn", () => {
   const file = path.join(tmp(), "s.jsonl");
   write(file, piLines());
@@ -79,12 +89,12 @@ const run = (script, env, ...args) => JSON.parse(execFileSync(process.execPath, 
   env: { PATH: process.env.PATH, ...env }, encoding: "utf8",
 }));
 
-test("measure counts codex history and pi sessions through their profile", () => {
+// Codex Desktop writes no history.jsonl: on the Mac, 45 prompts there, 1,771 in the sessions.
+test("measure counts codex and pi prompts from their sessions, through their profile", () => {
   const home = tmp();
-  const codex = path.join(home, ".codex");
-  fs.mkdirSync(codex, { recursive: true });
-  fs.writeFileSync(path.join(codex, "history.jsonl"), ["go", "tu es sûr ?"].map((text) => JSON.stringify({ session_id: "s", text, ts: Date.parse(TS) / 1000 })).join("\n"));
-  assert.deepEqual(run("measure.cjs", { HOME: home }, "--harness", "codex"), { [WEEK]: { messages: 2, go: 1, doubt: 1 } });
+  write(path.join(home, ".codex/history.jsonl"), [{ session_id: "s", text: "not counted", ts: Date.parse(TS) / 1000 }]);
+  write(path.join(home, ".codex/sessions/2026/12/02/rollout.jsonl"), codexLines());
+  assert.deepEqual(run("measure.cjs", { HOME: home }, "--harness", "codex"), { [WEEK]: { messages: 2, go: 1, status: 1 } });
   write(path.join(home, ".pi/agent/sessions/--repo--/s.jsonl"), piLines());
   assert.deepEqual(run("measure.cjs", { HOME: home }, "--harness", "pi"), { [WEEK]: { messages: 2 } });
 });

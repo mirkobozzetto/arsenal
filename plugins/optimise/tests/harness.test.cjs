@@ -75,11 +75,12 @@ test("a profile missing a field says which one", () => {
   assert.throws(() => load("nope", { env: { XDG_CONFIG_HOME: tmp() } }), /no harness profile "nope"/);
 });
 
-test("codex: history in seconds, AGENTS.md chain from the git root down", () => {
+test("codex: AGENTS.md chain from the git root down; its history.jsonl reads in seconds", () => {
   const root = tmp();
   const home = path.join(root, ".codex");
   write(path.join(home, "AGENTS.md"), "global\n");
   write(path.join(home, "history.jsonl"), JSON.stringify({ session_id: "s", text: "go", ts: 1790102014 }));
+  const history = { format: "jsonl", path: path.join(home, "history.jsonl"), text: "text", time: "ts", unit: "s" };
   write(path.join(root, "AGENTS.md"), "above the repo: not read\n");
   fs.mkdirSync(path.join(root, "repo/.git"), { recursive: true });
   write(path.join(root, "repo/AGENTS.md"), "repo\n");
@@ -90,7 +91,8 @@ test("codex: history in seconds, AGENTS.md chain from the git root down", () => 
   assert.deepEqual(instructionFiles(p, path.join(root, "repo/pkg")), [
     path.join(home, "AGENTS.md"), path.join(root, "repo/AGENTS.md"), path.join(root, "repo/pkg/AGENTS.override.md"),
   ]);
-  assert.deepEqual(prompts(p), [{ ts: 1790102014000, text: "go", n: 1 }]);
+  assert.equal(p.history.format, "sessions");
+  assert.deepEqual(prompts({ ...p, history }), [{ ts: 1790102014000, text: "go", n: 1 }]);
 });
 
 test("omp: prompts from its SQLite history, with their repeat count", () => {
