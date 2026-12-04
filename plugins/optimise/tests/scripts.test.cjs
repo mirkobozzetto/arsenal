@@ -104,3 +104,23 @@ test("replay defaults to the model in the user settings", () => {
   assert.equal(dailyModel(config), "opus");
   assert.equal(dailyModel(tmp()), null);
 });
+
+test("shape keeps the text after the last tool call of each turn and measures it", async () => {
+  const { replies, shape } = require(path.join(SCRIPTS, "shape.cjs"));
+  const file = path.join(tmp(), "t.jsonl");
+  const ts = "2026-12-02T10:00:00.000Z";
+  const say = (content) => JSON.stringify({ type: "assistant", timestamp: ts, message: { content } });
+  fs.writeFileSync(file, [
+    JSON.stringify({ type: "user", timestamp: ts, message: { content: "fais-le" } }),
+    say([{ type: "text", text: "Je regarde." }, { type: "tool_use", name: "Read", input: {} }]),
+    JSON.stringify({ type: "user", timestamp: ts, message: { content: [{ type: "tool_result", content: "x" }] } }),
+    say([{ type: "text", text: `Fait.\n${"y".repeat(90)}\n\`\`\`\n${"z".repeat(200)}\n\`\`\`` }]),
+    JSON.stringify({ type: "user", timestamp: ts, message: { content: "<command-name>/clear</command-name>" } }),
+    JSON.stringify({ type: "user", timestamp: ts, message: { content: "et ça ?" } }),
+    say([{ type: "text", text: "a\nb\nc" }]),
+    say([{ type: "text", text: "sidechain" }]).replace('"type":"assistant"', '"type":"assistant","isSidechain":true'),
+  ].join("\n"));
+  const r = await replies(file);
+  assert.deepEqual(r.map((x) => x.text), [`Fait.\n${"y".repeat(90)}\n\`\`\`\n${"z".repeat(200)}\n\`\`\``, "a\nb\nc"]);
+  assert.deepEqual(shape(r, { maxLine: 80, maxLines: 2 }), { "2026-11-30": { replies: 2, longLine: 1, longReply: 1, medianLines: 3 } });
+});

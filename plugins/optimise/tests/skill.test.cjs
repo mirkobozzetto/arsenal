@@ -8,7 +8,7 @@ const SKILL = fs.readFileSync(path.join(SKILL_DIR, "SKILL.md"), "utf8");
 
 test("the skill is /optimise and ships the scripts it names", () => {
   assert.match(SKILL, /^---\nname: optimise\n/);
-  for (const script of ["measure.cjs", "arm.cjs", "replay.cjs", "grade.cjs"]) {
+  for (const script of ["measure.cjs", "shape.cjs", "arm.cjs", "replay.cjs", "grade.cjs"]) {
     assert.ok(fs.existsSync(path.join(SKILL_DIR, "scripts", script)), script);
     assert.ok(SKILL.includes(`scripts/${script}`), script);
   }
@@ -25,6 +25,7 @@ test("measures, interviews, trials, and writes nothing real before the go", () =
   assert.match(SKILL, /ask the go before\s+the batch/);
   assert.match(SKILL, /A change the trial does not confirm is dropped/);
   assert.match(SKILL, /control=<before dir>/);
+  assert.match(SKILL, /run `\/slim` on each changed\s+file/);
 });
 
 test("every check a case may use exists in grade.cjs", () => {
