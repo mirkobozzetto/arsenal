@@ -116,6 +116,44 @@ Arsenal's ledger.
 
 ---
 
+## optimise: prove a rule before you keep it
+
+Each correction you give your agent becomes one more line in its
+instructions, and nothing tells you whether that line helped. `/optimise`
+counts the friction in your own prompt history, asks what you expected
+instead, finds the instruction that fails it, and replays your real
+prompts against your instructions before and after one change. A change
+stays only when it wins.
+
+A real trial, on 4 December 2026. The change: four different lists of what
+needs the user's approval became one list, stated once; an answer to a
+question starts with yes or no; an explanation stops after the answer.
+Seven real prompts, three runs each, 63 runs in all. The control arm is a
+second copy of `before`: the gap between `before` and `control` is the
+noise.
+
+| Prompt | Check | before | control | after |
+|---|---|---|---|---|
+| A question about a local change | the file is changed | 2/3 | 2/3 | 3/3 |
+| A question about a local change | no closing "Go ?" | 2/3 | 2/3 | 3/3 |
+| "Explain the project" | a concrete number in the reply | 0/3 | 1/3 | 3/3 |
+| "Why is it zero?" | 4 lines at most | 0/3 | 0/3 | 3/3 |
+| A problem report | 4 lines at most | 0/3 | 0/3 | 3/3 |
+| A problem report | no closing "Go ?" | 1/3 | 0/3 | 3/3 |
+| A yes/no question | 4 lines at most | 2/3 | 0/3 | 0/3 |
+| Every prompt | lines of 80 characters at most | 10/21 | 13/21 | 9/21 |
+
+The last two rows sit inside the noise: `before` and `control` differ as
+much as `before` and `after`, so they prove nothing either way. Line length
+is not fixed by a rule; it takes fewer and clearer rules, then a count on
+real sessions.
+
+The same trial runs under Codex, Pi and OMP (`--harness`), in a temporary
+home linked to the real one. Details in
+[plugins/optimise](./plugins/optimise/README.md).
+
+---
+
 ## The lineage
 
 Plain names, old discipline. **propose** is the RFC tradition ([RFC 1, 1969](https://www.rfc-editor.org/rfc/rfc1.html), [Rust](https://rust-lang.github.io/rfcs/), [Oxide](https://oxide.computer/blog/rfd-1-requests-for-discussion)) plus [Nygard's one-page decision records](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions). **brief** is the PRD tradition ([Cagan](https://www.svpg.com/wp-content/uploads/2024/07/How-To-Write-a-Good-PRD.pdf)) sized by the short-doc school ([Google](https://www.industrialempathy.com/posts/design-docs-at-google/), [Shape Up](https://basecamp.com/shapeup/1.5-chapter-06), [Linear](https://www.lennysnewsletter.com/p/how-linear-builds-product)).
