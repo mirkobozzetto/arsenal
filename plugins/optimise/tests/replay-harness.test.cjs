@@ -28,14 +28,17 @@ test("headless puts extra options before the prompt", () => {
 
 test("an arm of another harness copies its user instruction files, nothing else", () => {
   const home = tmp();
-  write(path.join(home, "AGENTS.md"), "user rule");
+  const dotfiles = tmp();
+  write(path.join(dotfiles, "AGENTS.md"), "user rule");
+  fs.symlinkSync(path.join(dotfiles, "AGENTS.md"), path.join(home, "AGENTS.md"));
   write(path.join(home, "APPEND_SYSTEM.md"), "appended");
   write(path.join(home, "auth.json"), "{}");
   const profile = load("pi", { env: { PI_CODING_AGENT_DIR: home } });
   const arm = buildArm("before", home, null, tmp(), profile);
   assert.deepEqual(fs.readdirSync(path.join(arm, "home")).sort(), ["AGENTS.md", "APPEND_SYSTEM.md"]);
+  assert.equal(fs.lstatSync(path.join(arm, "home/AGENTS.md")).isSymbolicLink(), false);
   fs.writeFileSync(path.join(arm, "home/AGENTS.md"), "changed");
-  assert.equal(fs.readFileSync(path.join(home, "AGENTS.md"), "utf8"), "user rule");
+  assert.equal(fs.readFileSync(path.join(dotfiles, "AGENTS.md"), "utf8"), "user rule");
 });
 
 // Stand-ins for the codex and pi binaries: they read the arm's instructions from the home

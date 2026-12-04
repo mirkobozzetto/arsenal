@@ -15,7 +15,8 @@ function buildArm(name, from, style, root = ARMS_ROOT, profile = null) {
   fs.rmSync(arm, { recursive: true, force: true });
   if (profile && profile.name !== "claude") {
     const home = { ...profile, home: from, instructions: { ...profile.instructions, user: profile.instructions.user.map((e) => rebase(e, profile.home, from)), project: null } };
-    for (const file of instructionFiles(home)) fs.cpSync(file, path.join(arm, "home", path.relative(from, file)));
+    // dereference: a linked instruction file (dotfiles) must not be written through.
+    for (const file of instructionFiles(home)) fs.cpSync(file, path.join(arm, "home", path.relative(from, file)), { dereference: true });
     fs.mkdirSync(path.join(arm, "home"), { recursive: true });
     return arm;
   }
