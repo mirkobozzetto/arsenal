@@ -45,7 +45,7 @@ no hooks, no plugins, no earlier conversation. It shows how your
 instructions read a prompt, not a whole session.
 
 Runs live under `~/.cache/optimise/`. Requires Claude Code 2.1.335 or
-later and Node 20.
+later and Node 22 (Node 20 reached end of life on 30 April 2026).
 
 ## Install
 
@@ -70,6 +70,41 @@ node --test plugins/optimise/tests/*.test.cjs
 | `arm.cjs` | Copies the instructions into an arm a trial can change |
 | `replay.cjs` | Replays the cases across arms and prints the table |
 | `grade.cjs` | The checks on one reply |
+| `harness.cjs` | Loads a harness profile and reads its instructions and history |
+
+## Harness profiles
+
+Each harness keeps its instructions, prompt history and sessions in its own
+place. A profile says where, in one JSON file. Profiles ship for Claude
+Code, Codex, Pi and OMP in `skills/optimise/harnesses/`. Another harness
+needs one file in `~/.config/arsenal/harnesses/<name>.json`, no code:
+
+```json
+{
+  "name": "prime",
+  "home": "${PRIME_HOME:-~/.prime}",
+  "instructions": {
+    "user": [["{home}/AGENTS.override.md", "{home}/AGENTS.md"]],
+    "project": { "from": "ancestors", "names": ["AGENTS.md"] }
+  },
+  "history": { "format": "jsonl", "path": "{home}/history.jsonl", "text": "text", "time": "ts", "unit": "s" },
+  "sessions": { "format": "pi", "dir": "{home}/sessions" },
+  "headless": ["prime", "-p", "{prompt}"]
+}
+```
+
+- `user` and `names`: a path, a glob, or a list where the first non-empty
+  file wins. `from`: `ancestors` (every parent folder) or `root` (from the
+  Git root down to the current folder). `maxBytes`: the harness's cap.
+- `history.format`: `jsonl` with the field names and a `unit` of `s` or
+  `ms`, `sqlite` with a `query` returning `text`, `time` and optional `n`,
+  or `sessions` when prompts live only in the sessions.
+- `sessions.format`: `claude`, `codex` or `pi`, the session file layouts
+  read today.
+
+`node scripts/harness.cjs --harness <name or file>` prints the resolved
+profile and the instruction files it finds. Without `--harness`,
+`$ARSENAL_HARNESS`, else `claude`.
 
 Pairs with [`slim`](../slim): slim makes the instructions lighter and
 proves no rule was lost; optimise proves a rule changes what Claude does.
