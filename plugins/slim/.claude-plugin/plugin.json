@@ -1,7 +1,7 @@
 {
   "name": "slim",
   "version": "1.0.0",
-  "description": "Slim the instructions Claude Code loads in every session without losing a rule: /slim weighs CLAUDE.md and rules, sorts each block, writes only on your go and proves nothing was lost.",
+  "description": "Slim the instructions your agent loads in every session without losing a rule (Claude Code, Codex, Pi, OMP, or any harness with a profile file): /slim weighs CLAUDE.md or AGENTS.md and rules, sorts each block, writes only on your go and proves nothing was lost.",
   "author": {
     "name": "Mirko Bozzetto",
     "url": "https://github.com/mirkobozzetto"

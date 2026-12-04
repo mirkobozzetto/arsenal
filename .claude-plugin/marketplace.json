@@ -153,7 +153,7 @@
     {
       "name": "slim",
       "source": "./plugins/slim",
-      "description": "Slim the instructions Claude Code loads in every session without losing a rule: /slim weighs CLAUDE.md and rules, sorts each block, writes only on your go and proves nothing was lost.",
+      "description": "Slim the instructions your agent loads in every session without losing a rule (Claude Code, Codex, Pi, OMP, or any harness with a profile file): /slim weighs CLAUDE.md or AGENTS.md and rules, sorts each block, writes only on your go and proves nothing was lost.",
       "version": "1.0.0",
       "category": "productivity",
       "tags": [
@@ -169,7 +169,7 @@
     {
       "name": "optimise",
       "source": "./plugins/optimise",
-      "description": "Make Claude Code behave the way you expect, and prove each change first: /optimise measures the friction in your prompt history, interviews you, finds why an expectation fails and replays real prompts with and without the fix.",
+      "description": "Make your agent (Claude Code, Codex, Pi, OMP, or any harness with a profile file) behave the way you expect, and prove each change first: /optimise measures the friction in your prompt history, interviews you, finds why an expectation fails and replays real prompts with and without the fix.",
       "version": "0.1.0",
       "category": "productivity",
       "tags": [
