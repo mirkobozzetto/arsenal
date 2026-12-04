@@ -105,5 +105,4 @@ test("omp: prompts from its SQLite history, with their repeat count", () => {
 
 test("pi: no prompt history file, prompts come from its sessions", () => {
   assert.equal(load("pi", { env: {} }).history.format, "sessions");
-  assert.throws(() => prompts(load("pi", { env: {} })), /read from the sessions/);
 });

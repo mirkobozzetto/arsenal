@@ -32,10 +32,10 @@ test("grade reads tool calls: a named skill, a shell read behind cd and a wrappe
 
 test("measure counts only what the human typed, per week", () => {
   const ts = Date.UTC(2026, 11, 2);
-  const line = (display) => JSON.stringify({ display, timestamp: ts });
-  const weeks = measure([line("go"), line("On en est où, là ?"), line("explique putain"), line("/clear"),
-    line("<hc from=\"t1\">x</hc>"), line("Robot: status ?"), "not json"], { ...DEFAULTS, skip: "^Robot:" });
-  assert.deepEqual(weeks, { "2026-11-30": { messages: 3, go: 1, status: 1, swear: 1, explain: 1 } });
+  const row = (text, n = 1) => ({ ts, text, n });
+  const weeks = measure([row("go", 2), row("On en est où, là ?"), row("explique putain"), row("/clear"),
+    row("<hc from=\"t1\">x</hc>"), row("Robot: status ?")], { ...DEFAULTS, skip: "^Robot:" });
+  assert.deepEqual(weeks, { "2026-11-30": { messages: 4, go: 2, status: 1, swear: 1, explain: 1 } });
 });
 
 test("arm copies CLAUDE.md, the rules and the style, and leaves the source alone", () => {
