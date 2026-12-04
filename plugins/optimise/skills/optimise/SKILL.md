@@ -51,8 +51,11 @@ edit the user's real instructions before step 6.
 5. **Trial.** `node scripts/arm.cjs before` and `node scripts/arm.cjs after`
    copy the instructions (add `--style <file>` for an output style). Apply
    the proposed changes to the `after` copy only. Write `<work>/cases.json`:
-   prompts taken from the user's history, each with its `expect` and, when
-   it should act, a `files` probe on a small fixture project. Every run is
+   prompts copied word for word from the user's history, never invented,
+   each with its `expect` and, when it should act, a `files` probe. The
+   fixture is a copy of the project those prompts were typed in, tracked
+   files only (`git archive HEAD`), so no remote and no untracked secret:
+   a toy project makes toy answers. Every run is
    a full session on the user's plan, on the model of their settings
    (`--model` only to match the model they really use). Price it first:
    one run of one case (`--only <id> --runs 1`), then cost x cases x arms
