@@ -1,6 +1,6 @@
 {
   "name": "arsenal-agent-skills",
-  "version": "2.9.0",
+  "version": "3.0.0",
   "description": "Portable workflow skills and optional continuous Arsenal routing for OMP and Pi.",
   "type": "module",
   "license": "MIT",
@@ -25,6 +25,9 @@
     "plugins/trace/skills",
     "plugins/review/skills",
     "plugins/websearch/skills",
+    "plugins/slim/skills",
+    "plugins/optimise/skills",
+    "plugins/nap/skills",
     "plugins/arsenal/agents",
     "plugins/arsenal/harness",
     "plugins/review/agents",

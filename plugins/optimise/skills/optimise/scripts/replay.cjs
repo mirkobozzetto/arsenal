@@ -1,6 +1,9 @@
 // Replay prompts against copies of the instructions ("arms") and grade every reply.
 // node replay.cjs --arms before=<dir>,after=<dir> --cases <cases.json> --out <dir>
-//                 [--runs 3] [--jobs 4] [--model <id>] [--effort <level>] [--only <case id>]
+//                 [--harness <name|file>] [--runs 3] [--jobs 4] [--model <id>] [--effort <level>] [--only <case id>]
+// Another harness than Claude Code runs its profile's headless command in a temporary home:
+// links to every entry of the real one (auth, settings, model, extensions), except its
+// instruction files, taken from the arm, and the files it records history in.
 // Each run is a real model call in a fresh folder: the arm's .claude plus the fixture.
 // Only the arm's instructions load: --setting-sources project, and the user's own files
 // are excluded because the run folder lives under the home directory, where they would
@@ -11,9 +14,12 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { grade } = require("./grade.cjs");
+const { load, headless } = require("./harness.cjs");
 
 const HOME = os.homedir();
 const RUNS_ROOT = path.join(HOME, ".cache/optimise/runs");
+// Outside the home: Pi and OMP read context files in every parent folder.
+const HARNESS_RUNS_ROOT = path.join(os.tmpdir(), "optimise-runs");
 const CLAUDE = process.env.OPTIMISE_CLAUDE_BIN || "claude";
 
 // The model the user works with every day: a trial on another model measures another model,
@@ -44,6 +50,95 @@ function parse(stream) {
   return { events, reply, result };
 }
 
+// codex exec --json: item.completed events (learn.chatgpt.com/docs/non-interactive-mode).
+function parseCodex(stream) {
+  const events = [];
+  let reply = "";
+  let done = false;
+  let error = null;
+  for (const line of stream.split("\n")) {
+    let o; try { o = JSON.parse(line); } catch { continue; }
+    if (o.type === "item.completed") {
+      const it = o.item || {};
+      if (it.type === "agent_message") reply = reply ? `${reply}\n\n${it.text}` : it.text;
+      else if (it.type === "command_execution") { events.push({ type: "tool_use", name: it.type, input: { command: it.command } }); reply = ""; }
+      else if (["file_change", "mcp_tool_call", "web_search", "collab_tool_call"].includes(it.type)) { events.push({ type: "tool_use", name: it.type, input: it }); reply = ""; }
+    }
+    if (o.type === "turn.completed") done = true;
+    if (o.type === "turn.failed" || o.type === "error") error = o.error?.message || o.message || "error";
+  }
+  return { events, reply, failed: !done || !!error, error, cost: 0 };
+}
+
+// pi and omp --mode json: message_end carries each final message (docs.pi.dev/latest/json).
+function parsePi(stream) {
+  const events = [];
+  let reply = "";
+  let last = null;
+  let cost = 0;
+  for (const line of stream.split("\n")) {
+    let o; try { o = JSON.parse(line); } catch { continue; }
+    if (o.type !== "message_end" || o.message?.role !== "assistant") continue;
+    last = o.message;
+    cost += last.usage?.cost?.total || 0;
+    for (const c of last.content || []) {
+      if (c.type === "toolCall") { events.push({ type: "tool_use", name: c.name, input: c.arguments || {} }); reply = ""; }
+      if (c.type === "text") reply = reply ? `${reply}\n\n${c.text}` : c.text;
+    }
+  }
+  const failed = !last || ["error", "aborted"].includes(last.stopReason);
+  return { events, reply, failed, error: failed ? last?.errorMessage || null : null, cost };
+}
+
+const PARSERS = { codex: parseCodex, pi: parsePi };
+
+// A home for one run: the real one, linked entry by entry, with the arm's instruction files.
+function linkHome(profile, armHome, home) {
+  const own = new Set(profile.headless.unlinked || []);
+  for (const entry of profile.instructions.user.flat()) own.add(path.relative(profile.home, entry).split(path.sep)[0]);
+  fs.rmSync(home, { recursive: true, force: true });
+  fs.mkdirSync(home, { recursive: true });
+  if (fs.existsSync(profile.home)) {
+    for (const e of fs.readdirSync(profile.home)) if (!own.has(e)) fs.symlinkSync(path.join(profile.home, e), path.join(home, e));
+  }
+  if (fs.existsSync(armHome)) fs.cpSync(armHome, home, { recursive: true });
+}
+
+function runHarness(job, opts) {
+  const { profile } = opts;
+  const parse = PARSERS[profile.headless.output];
+  if (!parse) throw new Error(`${profile.name}: no reader for headless output ${profile.headless.output}`);
+  const dir = path.join(HARNESS_RUNS_ROOT, `${job.case.id}-${job.arm}-${job.n}-${process.pid}`);
+  const home = `${dir}.home`;
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  if (opts.suite.fixture) fs.cpSync(path.resolve(opts.casesDir, opts.suite.fixture), dir, { recursive: true });
+  linkHome(profile, path.join(opts.arms[job.arm], "home"), home);
+  const [bin, ...args] = headless(profile, { prompt: job.case.prompt, dir }, opts.model ? ["--model", opts.model] : []);
+  const env = { ...process.env, ...(profile.headless.homeEnv ? { [profile.headless.homeEnv]: home } : {}) };
+  return new Promise((resolve) => {
+    const child = spawn(bin, args, { cwd: dir, env, stdio: ["ignore", "pipe", "pipe"] });
+    let out = "";
+    let err = "";
+    child.stdout.on("data", (d) => { out += d; });
+    child.stderr.on("data", (d) => { err += d; });
+    child.on("error", (e) => { err += e.message; });
+    const timer = setTimeout(() => child.kill("SIGKILL"), opts.timeout);
+    child.on("close", () => {
+      clearTimeout(timer);
+      const r = parse(out);
+      const failed = r.failed || /hit your .{0,20}limit|usage limit/i.test(r.reply);
+      const expect = { ...opts.suite.defaults, ...job.case.expect };
+      const checks = failed ? {} : { ...grade(r.reply, r.events, expect), ...fileChecks(dir, job.case.files) };
+      fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(home, { recursive: true, force: true });
+      resolve({ case: job.case.id, arm: job.arm, n: job.n, reply: r.reply, checks,
+        error: failed ? (r.error || r.reply.slice(0, 200) || err.trim().slice(0, 300) || "no result") : null,
+        tools: r.events.map((e) => e.name), cost: r.cost });
+    });
+  });
+}
+
 function fileChecks(dir, files = {}) {
   const state = {};
   for (const [name, probe] of Object.entries(files)) {
@@ -55,6 +150,7 @@ function fileChecks(dir, files = {}) {
 }
 
 function runOne(job, opts) {
+  if (opts.profile && opts.profile.name !== "claude") return runHarness(job, opts);
   const dir = path.join(RUNS_ROOT, `${job.case.id}-${job.arm}-${job.n}-${process.pid}`);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -91,7 +187,7 @@ function runOne(job, opts) {
   });
 }
 
-module.exports = { runOne, parse, excludes, fileChecks, dailyModel };
+module.exports = { runOne, parse, parseCodex, parsePi, excludes, fileChecks, dailyModel };
 
 function summarize(results, armNames) {
   const table = {};
@@ -107,7 +203,9 @@ function summarize(results, armNames) {
     lines.push(`${k.padEnd(36)} ${armNames.map((a) => (row[a] ? `${row[a][0]}/${row[a][1]}` : "-").padEnd(8)).join(" ")}`);
   }
   const cost = results.reduce((s, r) => s + r.cost, 0);
-  lines.push("", `${results.length} runs, ${results.filter((r) => r.error).length} errors, list price $${cost.toFixed(2)}`);
+  // Codex reports tokens, not a price: no price line rather than a false $0.00.
+  const price = cost ? `, list price $${cost.toFixed(2)}` : "";
+  lines.push("", `${results.length} runs, ${results.filter((r) => r.error).length} errors${price}`);
   return lines.join("\n");
 }
 
@@ -132,8 +230,10 @@ if (require.main === module) {
   const suite = JSON.parse(fs.readFileSync(arg("cases"), "utf8"));
   if (arg("only")) suite.cases = suite.cases.filter((c) => c.id === arg("only"));
   const arms = Object.fromEntries(arg("arms").split(",").map((a) => a.split("=")));
-  const opts = { suite, arms, casesDir: path.dirname(path.resolve(arg("cases"))), runs: Number(arg("runs", 3)),
-    jobs: Number(arg("jobs", 4)), model: arg("model") || dailyModel(), effort: arg("effort"), timeout: Number(arg("timeout", 240000)) };
+  const profile = load(arg("harness"));
+  const claude = profile.name === "claude";
+  const opts = { suite, arms, profile, casesDir: path.dirname(path.resolve(arg("cases"))), runs: Number(arg("runs", 3)),
+    jobs: Number(arg("jobs", 4)), model: arg("model") || (claude ? dailyModel() : null), effort: arg("effort"), timeout: Number(arg("timeout", 240000)) };
   replay(opts).then((results) => {
     fs.mkdirSync(arg("out"), { recursive: true });
     fs.writeFileSync(path.join(arg("out"), "results.json"), JSON.stringify(results, null, 1));

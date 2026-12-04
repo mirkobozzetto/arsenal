@@ -47,5 +47,7 @@ if (name === "hc") {
   else if (args[0] === "send-keys" && args.at(-1).startsWith("/next:next")) typed("next");
 }
 
-fs.writeFileSync(file, JSON.stringify(state));
+// Written aside then renamed: a test polling the file never reads it half written.
+fs.writeFileSync(`${file}.${process.pid}`, JSON.stringify(state));
+fs.renameSync(`${file}.${process.pid}`, file);
 process.stdout.write(out);

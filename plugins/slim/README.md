@@ -1,7 +1,7 @@
 # slim
 
-Every Claude Code session pays for its `CLAUDE.md`, its rules and their
-imports before its first word. They only grow: each correction becomes a
+Every agent session pays for its instruction files (`CLAUDE.md` or
+`AGENTS.md`), its rules and their imports before its first word. They only grow: each correction becomes a
 rule, often with the date and the words that caused it. `/slim` makes them
 lighter and keeps every rule, and a script proves it.
 
@@ -35,8 +35,13 @@ Git gets a `.slim.bak` copy first, and a file with changes not committed is
 refused. `/slim` ends with the gain, before and after.
 
 `MEMORY.md` and generated blocks (GitNexus) are weighed, never edited.
-Sizes are estimates (0.4 token per character); `/context` gives the exact
-count in a fresh session.
+Under Codex, Pi or OMP, `weigh.cjs --harness <name>` weighs that harness's
+files instead: the `AGENTS.md` chain and its 32 KiB cap for Codex, the
+agent folder's context file and `APPEND_SYSTEM.md` for Pi, `AGENTS.md` and
+`RULES.md` for OMP. Another harness gets a profile file, described in
+[optimise](../optimise/README.md#harness-profiles).
+Sizes are estimates (0.4 token per character); under Claude Code, `/context`
+gives the exact count in a fresh session.
 
 ---
 
@@ -46,7 +51,7 @@ count in a fresh session.
 /plugin install slim@arsenal
 ```
 
-Needs `node` and `git`. Claude Code only.
+Needs Node 22 and `git`.
 
 ## Tests
 

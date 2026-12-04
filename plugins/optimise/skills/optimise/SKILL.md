@@ -1,12 +1,12 @@
 ---
 name: optimise
-description: Make Claude Code behave the way its user expects, and prove each change before keeping it - measure the friction in the prompt history, interview the user from those numbers, find why each expectation fails, propose one change per expectation, replay real prompts with and without it, apply only what the user picks and the trial confirms.
+description: Make an agent harness (Claude Code, Codex, Pi, OMP, or any harness with a profile file) behave the way its user expects, and prove each change before keeping it - measure the friction in the prompt history, interview the user from those numbers, find why each expectation fails, propose one change per expectation, replay real prompts with and without it, apply only what the user picks and the trial confirms.
 argument-hint: "[an expectation to work on]"
 ---
 
 # Optimise
 
-Change how Claude behaves only when a trial shows the change helps. Resolve
+Change how the agent behaves only when a trial shows the change helps. Resolve
 `scripts/` from this skill's directory. Run each script with Bash
 `run_in_background: true` and read its output when it ends. `<work>` is a
 new scratch folder for this run. Talk in the conversation language. Never
@@ -17,11 +17,15 @@ edit the user's real instructions before step 6.
    repeats, swearing, requests to explain. Show the table and the two or
    three counters that are high or rising. A `--signals <file.json>` gives
    the user's own patterns and the prompts to skip (sent by other sessions).
-   Then `node scripts/shape.cjs --weeks 8`: the shape of Claude's own
+   Then `node scripts/shape.cjs --weeks 8`: the shape of the agent's own
    replies, per week (a line over 80 characters, a reply over 8 lines, the
    median length). `--max-line` and `--max-lines` take the user's limits.
+   Outside Claude Code, add `--harness <codex|pi|omp|profile file>` to
+   both: it reads that harness's prompts and sessions.
 2. **Interview.** Read the user's profile first,
-   `${CLAUDE_CONFIG_DIR:-~/.claude}/optimise/profile.md`: what they already
+   `<home>/optimise/profile.md`, `<home>` being
+   `${CLAUDE_CONFIG_DIR:-~/.claude}` under Claude Code and the profile's
+   `home` elsewhere (`node scripts/harness.cjs` prints it): what they already
    expect, with the date and their words. Never ask again what it answers.
    Then one form, built from the numbers: one question per counter kept
    that the profile does not cover, quoting two real prompts from the
@@ -34,7 +38,8 @@ edit the user's real instructions before step 6.
    "user judges"). An expectation no check can count is kept apart and
    said so: it cannot be trialled.
 3. **Diagnose.** For each expectation, read everything that speaks to it:
-   `CLAUDE.md`, rules, the output style, text injected by plugins and hooks.
+   the instruction files (`CLAUDE.md`, `AGENTS.md`), rules, the output style
+   (Claude Code), text injected by plugins, extensions and hooks.
    Name one cause, with the passages:
    - contradiction: two instructions ask for opposite things;
    - buried: the instruction exists, lost among many;
@@ -45,7 +50,8 @@ edit the user's real instructions before step 6.
    `weigh.cjs`: a heavy file makes "buried" the likely cause.
 4. **Propose.** One change per expectation, the smallest that removes the
    cause: rewrite or remove a sentence, state a list once and point to it,
-   move a checkable rule with no exception into a hook, add the missing
+   move a checkable rule with no exception into a hook or an
+   extension, whichever the harness offers, add the missing
    line. A new line replaces one, when it can. Show each change beside the
    original. Write nothing yet.
 5. **Trial.** `node scripts/arm.cjs before` and `node scripts/arm.cjs after`
@@ -63,6 +69,11 @@ edit the user's real instructions before step 6.
    the batch. Then
    `node scripts/replay.cjs --arms before=<dir>,after=<dir> --cases
    <work>/cases.json --out <work>/run --runs 3`.
+   Outside Claude Code, pass the same `--harness` to `arm.cjs` and
+   `replay.cjs`: an arm holds that harness's user instruction files, and
+   each run uses its headless command in a temporary home linked to the
+   real one, so its model, login and extensions stay those of every day.
+   Codex reports no price: count its runs instead.
    Add a control: a third arm pointing at the same folder as `before`
    (`control=<before dir>`). Identical instructions that score differently
    show the noise of a case: a gap between `before` and `after` no wider
@@ -102,18 +113,22 @@ edit the user's real instructions before step 6.
       ]
     }
 
-`fixture` is a folder beside the file, copied fresh into every run. A run
-may edit only its own folder; a shell command outside `allowedTools` is
-refused. Never give a case a tool that reaches a real account, database or
-remote.
+`fixture` is a folder beside the file, copied fresh into every run. Under
+Claude Code, a run may edit only its own folder and a shell command outside
+`allowedTools` is refused. Codex runs in its `workspace-write` sandbox and
+ignores `allowedTools`. Pi and OMP runs get no sandbox from optimise:
+they act on the real machine, so give them only prompts that are safe
+there. Never give a case a tool that reaches a real account, database or remote.
 
 ## Limits
 
-A hook cannot stop a reply before the user reads it: a `Stop` hook runs
-once the reply is written, so it can only ask for a second, shorter one.
+Under Claude Code, a hook cannot stop a reply before the user reads it: a
+`Stop` hook runs once the reply is written, so it can only ask for a
+second, shorter one.
 Form (length, lines) is fixed by fewer and clearer rules, then counted by
 `shape.cjs` on real sessions.
 
-A run loads the instructions only: no skills, no hooks, no plugins, no
-conversation before the prompt. It shows how the instructions read a
-prompt, not a whole session. Say this with every result.
+A Claude Code run loads the instructions only: no skills, no hooks, no
+plugins, no conversation before the prompt. Another harness's run still
+loads the extensions and skills of the linked home. It shows how the
+instructions read a prompt, not a whole session. Say this with every result.
