@@ -33,7 +33,7 @@ the workflow stays shared. Pi uses its builtin `scout`, `oracle` and
 |  [`issue`](./plugins/issue) | The 1am bug, logged so you can pick it up cold. | `/issue log this bug` |
 |  [`next`](./plugins/next) | Start of a session: what was left, numbered, and "what do we continue?". | `/next` |
 |  [`trace`](./plugins/trace) | End of a session: save where you stand, then `/clear` instead of compacting. | `/trace` |
-|  [`nap`](./plugins/nap) | Claude Code: the session saves, clears itself and resumes alone, no gesture. | `/nap` |
+|  [`nap`](./plugins/nap) | Claude Code: the session saves, clears itself and resumes alone, no gesture. Under Paseo, Herdr or tmux. | `/nap` |
 |  [`slim`](./plugins/slim) | Lighter rules and CLAUDE.md or AGENTS.md, every rule kept, proved by a script. | `/slim` |
 |  [`optimise`](./plugins/optimise) | Measure the friction, change one thing, prove it on replayed prompts before keeping it. | `/optimise` |
 |  [`review`](./plugins/review) | Deep code review: interview, read-only readers per angle, verified findings routed to the right skill. | `/review` |
@@ -304,9 +304,10 @@ Start a new session after updating.
 
 ### nap outside Claude Code
 
-`nap` drives Claude Code only: its wake-up types `/clear`, then
-`/next:next`, in the session's own terminal. Under another harness, do the
-same three steps by hand.
+`nap` drives Claude Code only. Its wake-up sends `/clear`, then
+`/next:next resume`, to the session itself: queued to the agent under
+[Paseo](https://paseo.sh), typed in the session's own terminal under Herdr or
+tmux. Under another harness, do the same three steps by hand.
 
 | Harness | Save | Fresh session | Resume | Source, read on 4 December 2026 |
 |---|---|---|---|---|
