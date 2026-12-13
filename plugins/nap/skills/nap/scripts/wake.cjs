@@ -140,6 +140,12 @@ function arm() {
     detached: true,
     stdio: ["ignore", fd, fd],
   });
+  // Paseo needs no terminal, so no background Bash to hold: one that ended
+  // after the /clear would start a stray turn in the fresh session.
+  if (name === "paseo") {
+    child.unref();
+    return console.log(`waker armed for ${target}, log in ${log}`);
+  }
   child.on("exit", (code) => {
     process.stdout.write(fs.readFileSync(log, "utf8"));
     fs.rmSync(log, { force: true });
