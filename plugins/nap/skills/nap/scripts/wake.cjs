@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Wakes a napping Claude Code session: once its turn ends, types /clear in its
-// own terminal, runs next, and answers "oui" to its single resume question.
+// own terminal (or queues it to its Paseo agent), then runs next with
+// "resume", which picks the newest save up without asking anything.
 // Launch it from a background Bash: a foreground one may run elsewhere.
 //   wake.cjs            arm the wake-up (prints what was typed at the end)
-//   wake.cjs --detect   print herdr-app, herdr, tmux or none
+//   wake.cjs --detect   print paseo, herdr-app, herdr, tmux or none
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -15,16 +16,8 @@ const POLL_TICKS = 2;
 const QUIET_POLLS = 2;
 const SETTLE_TICKS = 3;
 const MAX_POLLS = 120;
-const NEXT_MARK = "next:next";
-// Claude Code opens each message and tool call with ⏺ (● on some systems)
-// and indents what follows; a tool call reads `⏺ Name(args)`.
-const BULLETS = ["⏺", "●"];
-const TOOL_CALL = /^\S+ [\w:.-]+\(/;
-const TOOL_OUTPUT = /^\s*⎿/;
-const QUESTION = /[?？؟]/;
-const LIST_ITEM = /^\s*(\d+[.)]|[-*•])\s/;
-const HC_NEXT = "Lance le skill next:next.";
-const YES = "oui";
+const RESUME = "/next:next resume";
+const HC_NEXT = "Lance le skill next:next resume.";
 
 const sleep = (ticks) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ticks * TICK_MS);
 const run = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
@@ -46,7 +39,10 @@ const working = (out, pick) => {
   }
 };
 
+// Paseo first: its agents have no terminal of their own, and a TMUX inherited
+// from the shell that started the daemon would point at a stranger's pane.
 function detect(env = process.env) {
+  if (env.PASEO_AGENT_ID) return ["paseo", env.PASEO_AGENT_ID];
   if (env.TMUX && env.TMUX_PANE) return ["tmux", env.TMUX_PANE];
   if (env.HERDR_ENV === "1" && env.HERDR_PANE_ID) return ["herdr", env.HERDR_PANE_ID];
   if (env.HC_TERMINAL_ID) return ["herdr-app", env.HC_TERMINAL_ID];
@@ -54,14 +50,27 @@ function detect(env = process.env) {
 }
 
 const MUX = {
+  // A message is added to the agent, never typed: queued, it waits for the
+  // running turn instead of interrupting it. Only /clear is known to run as a
+  // slash command there, so next goes as a sentence.
+  paseo: (id) => {
+    const send = (text) => run("paseo", ["send", id, "--behavior", "queue", "--no-wait", text]);
+    return {
+      busy: () =>
+        working(ask("paseo", ["inspect", id, "--json"]), (d) => ({
+          agent: d.Provider || "unknown",
+          status: d.Status === "idle" ? "idle" : "working",
+        })),
+      clear: () => send("/clear"),
+      next: () => send(HC_NEXT),
+    };
+  },
   // No key types ":" and `hc send` wraps text in a tag where a slash command
   // never runs: /clear goes key by key, next as a message.
   "herdr-app": (t) => ({
     busy: () => working(ask("hc", ["ls", "--json"]), (d) => d.terminals.find((x) => x.address === t)),
     clear: () => run("hc", ["keys", t, "/", ..."clear", "enter"]),
     next: () => run("hc", ["send", t, HC_NEXT]),
-    yes: () => run("hc", ["send", t, YES]),
-    screen: () => ask("hc", ["read", t, "--lines", "40"]) || "",
   }),
   herdr: (p) => {
     const type = (text) => {
@@ -75,9 +84,7 @@ const MUX = {
           status: pane.agent_status,
         })),
       clear: () => type("/clear"),
-      next: () => type("/next:next"),
-      yes: () => type(YES),
-      screen: () => ask("herdr", ["pane", "read", p, "--source", "recent"]) || "",
+      next: () => type(RESUME),
     };
   },
   // tmux knows nothing of the agent: the pane is busy while Claude's spinner
@@ -96,9 +103,7 @@ const MUX = {
         return changed;
       },
       clear: () => type("/clear"),
-      next: () => type("/next:next"),
-      yes: () => type(YES),
-      screen: () => last || "",
+      next: () => type(RESUME),
     };
   },
 };
@@ -112,30 +117,6 @@ function waitQuiet(m) {
   return false;
 }
 
-// Claude's last message after the typed next, as lines, or null while there
-// is none. What precedes next (the SessionStart banner) never counts.
-function lastReply(screen) {
-  const at = screen.lastIndexOf(NEXT_MARK);
-  if (at < 0) return null;
-  let reply = null;
-  let cur = null;
-  for (const line of screen.slice(at).split("\n")) {
-    if (BULLETS.includes(line[0])) {
-      cur = TOOL_CALL.test(line) ? null : [line.slice(1).trim()];
-      if (cur) reply = cur;
-    } else if (cur && (line.trim() === "" || (/^\s/.test(line) && !TOOL_OUTPUT.test(line)))) cur.push(line);
-    else cur = null;
-  }
-  return reply;
-}
-
-// The resume offer, in whatever language: one question, no list. next's
-// numbered list, or any list, is left to the user.
-const singleQuestion = (reply) => {
-  const lines = reply.filter((l) => l.trim());
-  return QUESTION.test(lines.at(-1)) && !lines.some((l) => LIST_ITEM.test(l));
-};
-
 function nap(name, target) {
   const m = MUX[name](target);
   if (!waitQuiet(m)) return console.log(`session in ${target} never went quiet, nothing typed`);
@@ -143,16 +124,7 @@ function nap(name, target) {
   sleep(SETTLE_TICKS);
   if (!waitQuiet(m)) return console.log(`clear typed in ${target}, the session never went quiet after it`);
   m.next();
-  for (let i = 0, quiet = 0; i < MAX_POLLS; i++) {
-    sleep(POLL_TICKS);
-    quiet = m.busy() ? 0 : quiet + 1;
-    const reply = quiet >= QUIET_POLLS && lastReply(m.screen());
-    if (!reply) continue;
-    if (!singleQuestion(reply)) break;
-    m.yes();
-    return console.log(`clear, next and ${YES} typed in ${target}`);
-  }
-  console.log(`clear and next typed in ${target}, no single resume offered`);
+  console.log(`clear and next resume typed in ${target}`);
 }
 
 // The waker runs in its own session, so a /clear that kills the background

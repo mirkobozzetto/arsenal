@@ -22,5 +22,5 @@ skill's directory.
    conversation language: « Sieste : je reprends ensuite <next>. »
 
 Do nothing after that line. Once the turn ends, the wake-up types `/clear`,
-runs next and answers « oui » to its single resume question, in any
-language. A list from next waits for the user.
+then `/next:next resume`: next resumes the newest save and continues its
+work, with no question.

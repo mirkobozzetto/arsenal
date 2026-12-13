@@ -23,6 +23,11 @@ left), ask only « On continue quoi ? » and wait. In Claude Code and Codex
 the SessionStart hook prints the same with this instruction after
 `/clear`; elsewhere the user runs next.
 
+Invoked with `resume` (the nap wake-up types `/next:next resume`), or told
+to resume without a question: no question. Run `scripts/scan.cjs --resume
+<newest save's date>` and hand its `next` line to Arsenal at once. Without a
+`Next:` line, show the list as above and wait.
+
 When the user picks a session save, run `scripts/scan.cjs --resume
 <its date>` so it is not offered again, then hand its `next` line to
 Arsenal, which picks the skill and keeps its approval gates. A picked spec,
