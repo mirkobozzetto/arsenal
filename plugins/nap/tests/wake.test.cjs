@@ -56,6 +56,8 @@ function sandbox(env, scenario = {}, tick = TICK_MS) {
 
 function wake(env, scenario, args = []) {
   const box = sandbox(env, scenario);
+  // Under Paseo the launcher returns at once: run the waker itself.
+  if (env.PASEO_AGENT_ID && !args.length) args = ["--run", "paseo", env.PASEO_AGENT_ID];
   const out = execFileSync(process.execPath, [WAKE, ...args], { env: box.env, encoding: "utf8" });
   const log = box.log();
   return { out, log, typed: log.filter((l) => !QUERIES.test(l)) };
@@ -99,6 +101,20 @@ test("Paseo: /clear, then next resume as a message, both queued to the agent", (
   const { typed } = wake(MUX.paseo);
   const send = (text) => `paseo send ${PASEO_AGENT} --behavior queue --no-wait ${text}`;
   assert.deepEqual(typed, [send("/clear"), send("Lance le skill next:next resume.")]);
+});
+
+// A background Bash that ends after the /clear starts one more turn in the
+// fresh session: under Paseo the launcher must return before anything is sent.
+test("Paseo: the launcher returns at once, the waker still sends both", async () => {
+  const box = sandbox(MUX.paseo, {}, "20");
+  const out = execFileSync(process.execPath, [WAKE], { env: box.env, encoding: "utf8" });
+  assert.match(out, /armed/);
+  assert.deepEqual(box.log().filter((l) => !QUERIES.test(l)), []);
+  for (const end = Date.now() + 10000; Date.now() < end; ) {
+    if (box.log().some((l) => l.includes("next:next resume"))) return;
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  assert.fail(box.log().join("\n"));
 });
 
 test("Paseo: nothing sent to an agent that is not Claude or not idle", () => {

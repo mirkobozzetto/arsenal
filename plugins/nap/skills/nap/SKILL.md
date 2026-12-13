@@ -18,7 +18,8 @@ skill's directory.
    then `/next:next` as the last line. Stop.
 4. Otherwise, as the last tool call of the turn, run `node scripts/wake.cjs`
    with Bash `run_in_background: true`: only a background Bash sees the
-   session's own terminal. Then end the turn with one line, in the
+   session's own terminal. On `paseo`, a normal Bash call instead: it
+   returns at once, so no task ends later in the cleared session. Then end the turn with one line, in the
    conversation language: « Sieste : je reprends ensuite <next>. »
 
 Do nothing after that line. Once the turn ends, the wake-up types `/clear`,
