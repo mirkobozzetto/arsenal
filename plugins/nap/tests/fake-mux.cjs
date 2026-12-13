@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Stands in for hc, herdr and tmux (called through symlinks of those names).
+// Stands in for hc, herdr, tmux and paseo (called through symlinks of those names).
 // Every call is logged; status queries pop a scripted queue from FAKE_STATE.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -40,6 +40,12 @@ if (name === "hc") {
   else if (args[1] === "send-text" && args[3] === "/clear") typed("clear");
   else if (args[1] === "send-text" && args[3].startsWith("/next:next")) typed("next");
   else if (args[1] === "read") out = state.screen;
+} else if (name === "paseo") {
+  if (args[0] === "inspect") {
+    const status = pop();
+    out = JSON.stringify({ Id: args[1], Provider: state.provider || "claude", Status: status === "working" ? "running" : status });
+  } else if (args[0] === "send" && args.at(-1) === "/clear") typed("clear");
+  else if (args[0] === "send" && args.at(-1).includes("next:next")) typed("next");
 } else if (name === "tmux") {
   if (args[0] === "capture-pane") {
     out = pop() === "working" ? `spinner ${++state.tick}\n${state.screen}` : state.screen;

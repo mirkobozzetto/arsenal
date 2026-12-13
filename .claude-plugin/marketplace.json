@@ -136,14 +136,15 @@
     {
       "name": "nap",
       "source": "./plugins/nap",
-      "description": "Session nap for Claude Code: /nap saves with trace, clears the session and resumes it with next by itself, under Herdr, herdr or tmux.",
-      "version": "1.0.1",
+      "description": "Session nap for Claude Code: /nap saves with trace, clears the session and resumes it with next by itself, under Paseo, Herdr, herdr or tmux.",
+      "version": "1.1.0",
       "category": "memory",
       "tags": [
         "nap",
         "clear",
         "resume",
         "continuity",
+        "paseo",
         "herdr",
         "tmux"
       ],

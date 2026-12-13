@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Wakes a napping Claude Code session: once its turn ends, types /clear in its
-// own terminal, then runs next with "resume", which picks the newest save up
-// without asking anything.
+// own terminal (or queues it to its Paseo agent), then runs next with
+// "resume", which picks the newest save up without asking anything.
 // Launch it from a background Bash: a foreground one may run elsewhere.
 //   wake.cjs            arm the wake-up (prints what was typed at the end)
-//   wake.cjs --detect   print herdr-app, herdr, tmux or none
+//   wake.cjs --detect   print paseo, herdr-app, herdr, tmux or none
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -39,7 +39,10 @@ const working = (out, pick) => {
   }
 };
 
+// Paseo first: its agents have no terminal of their own, and a TMUX inherited
+// from the shell that started the daemon would point at a stranger's pane.
 function detect(env = process.env) {
+  if (env.PASEO_AGENT_ID) return ["paseo", env.PASEO_AGENT_ID];
   if (env.TMUX && env.TMUX_PANE) return ["tmux", env.TMUX_PANE];
   if (env.HERDR_ENV === "1" && env.HERDR_PANE_ID) return ["herdr", env.HERDR_PANE_ID];
   if (env.HC_TERMINAL_ID) return ["herdr-app", env.HC_TERMINAL_ID];
@@ -47,6 +50,21 @@ function detect(env = process.env) {
 }
 
 const MUX = {
+  // A message is added to the agent, never typed: queued, it waits for the
+  // running turn instead of interrupting it. Only /clear is known to run as a
+  // slash command there, so next goes as a sentence.
+  paseo: (id) => {
+    const send = (text) => run("paseo", ["send", id, "--behavior", "queue", "--no-wait", text]);
+    return {
+      busy: () =>
+        working(ask("paseo", ["inspect", id, "--json"]), (d) => ({
+          agent: d.Provider || "unknown",
+          status: d.Status === "idle" ? "idle" : "working",
+        })),
+      clear: () => send("/clear"),
+      next: () => send(HC_NEXT),
+    };
+  },
   // No key types ":" and `hc send` wraps text in a tag where a slash command
   // never runs: /clear goes key by key, next as a message.
   "herdr-app": (t) => ({

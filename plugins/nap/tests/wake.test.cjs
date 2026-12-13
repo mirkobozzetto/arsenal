@@ -11,14 +11,16 @@ const TICK_MS = "5";
 const HC_TERMINAL = "t4h";
 const HERDR_PANE = "w1:p2";
 const TMUX_PANE = "%3";
+const PASEO_AGENT = "agent-7";
 // A pause between two tool calls: idle once, then working again.
 const TURN = ["working", "idle", "working", "idle", "idle"];
-const QUERIES = /^(hc ls|hc read|herdr pane get|herdr pane read|tmux capture-pane)/;
+const QUERIES = /^(hc ls|hc read|herdr pane get|herdr pane read|tmux capture-pane|paseo inspect)/;
 
 const MUX = {
   "herdr-app": { HC_TERMINAL_ID: HC_TERMINAL },
   herdr: { HERDR_ENV: "1", HERDR_PANE_ID: HERDR_PANE },
   tmux: { TMUX: "/tmp/tmux-501/default,1,0", TMUX_PANE },
+  paseo: { PASEO_AGENT_ID: PASEO_AGENT },
 };
 
 function sandbox(env, scenario = {}, tick = TICK_MS) {
@@ -26,7 +28,7 @@ function sandbox(env, scenario = {}, tick = TICK_MS) {
   const bin = path.join(dir, "bin");
   fs.mkdirSync(bin);
   fs.chmodSync(FAKE, 0o755);
-  for (const name of ["hc", "herdr", "tmux"]) fs.symlinkSync(FAKE, path.join(bin, name));
+  for (const name of ["hc", "herdr", "tmux", "paseo"]) fs.symlinkSync(FAKE, path.join(bin, name));
   const stateFile = path.join(dir, "state.json");
   const nextShown = env.HC_TERMINAL_ID ? "Lance le skill next:next resume." : "/next:next resume";
   const state = {
@@ -87,6 +89,24 @@ test("tmux: /clear and /next:next resume typed in the Claude pane", () => {
   const { typed } = wake(MUX.tmux);
   const type = (text) => [`tmux send-keys -t ${TMUX_PANE} -l ${text}`, `tmux send-keys -t ${TMUX_PANE} Enter`];
   assert.deepEqual(typed, [...type("/clear"), ...type("/next:next resume")]);
+});
+
+test("Paseo wins over a TMUX inherited from the shell that started its daemon", () => {
+  assert.equal(wake({ ...MUX.tmux, ...MUX.paseo }, {}, ["--detect"]).out.trim(), "paseo");
+});
+
+test("Paseo: /clear, then next resume as a message, both queued to the agent", () => {
+  const { typed } = wake(MUX.paseo);
+  const send = (text) => `paseo send ${PASEO_AGENT} --behavior queue --no-wait ${text}`;
+  assert.deepEqual(typed, [send("/clear"), send("Lance le skill next:next resume.")]);
+});
+
+test("Paseo: nothing sent to an agent that is not Claude or not idle", () => {
+  for (const scenario of [{ provider: "codex" }, { queue: Array(130).fill("error") }]) {
+    const { typed, out } = wake(MUX.paseo, scenario);
+    assert.deepEqual(typed, []);
+    assert.match(out, /never went quiet, nothing typed/);
+  }
 });
 
 test("waits for the real end of the turn, not a pause between tool calls", () => {
