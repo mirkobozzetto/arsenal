@@ -1,6 +1,6 @@
 # nap
 
-`/nap` lets a Claude Code session take a nap and wake up fresh: it saves
+`/nap` lets a Claude Code or Pi Roam session take a nap and wake up fresh: it saves
 where it stands, empties its context, and picks the same work back up, with
 no question and no gesture from anyone.
 
@@ -19,6 +19,11 @@ and continues its work, with no question.
 
 Without text, trace writes the next step itself. With text, that text is the
 save's `next` line, word for word. `/nap:nap` works too.
+
+In Pi Roam nothing is typed: after the save, the session calls the native
+`handoff` tool, which restarts the same conversation on a fresh context, and
+that context resumes the save with `next`. The rest of this page is about
+Claude Code.
 
 Once the turn ends, a small waker types in the session's own terminal, or
 queues the messages to its Paseo agent:
@@ -55,7 +60,7 @@ end it.
 
 Needs `node`, plus `paseo`, `hc`, `herdr` or `tmux` for the automatic
 wake-up.
-Claude Code only. The main README gives the same steps by hand for Codex,
+The wake-up drives Claude Code only. The main README gives the same steps by hand for Codex,
 Pi and OMP ([nap outside Claude Code](../../README.md#nap-outside-claude-code)).
 
 ## Tests

@@ -33,7 +33,10 @@ itself. Resolve `scripts/trace.cjs` from this skill's directory.
 5. End with « Tu peux /clear. » in the conversation language, then the
    resume command as the last line: `next` in the harness syntax
    (`/next:next` in Claude Code, `/skill:next` in OMP and Pi, `$next` in
-   Codex).
+   Codex). In Pi Roam (the `codemode` tool and its `pi__*` namespaces) there
+   is no `/clear`: say « Tu peux ouvrir une nouvelle session, ou me demander
+   un handoff. » instead, then « Lance le skill next. ». Saving is not asking
+   for a handoff: never call `handoff` from here.
 
 The save is private: the script adds the ledger to `.git/info/exclude` and
 it never enters a commit.
