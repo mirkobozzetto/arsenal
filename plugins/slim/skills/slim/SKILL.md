@@ -14,10 +14,17 @@ Bash may run in another shell, without the session's environment
 new scratch folder for this run.
 Talk in the conversation language.
 
+In Pi Roam (the `codemode` tool and its `pi__*` namespaces), run the scripts
+with a plain `bash` call and pass `--harness pi-roam` every time: `pi` is
+another harness, and no option means Claude Code. Instructions written in a
+place's Settings load too, but are not files: list them with
+`pi__things__workspace__things({ kind: "pi__prompt__instructions" })` and
+report them only.
+
 1. **Weigh.** `node scripts/weigh.cjs --save <work>/before.json`. Show its
    table: every file loaded at launch, its size and its share. An argument
    narrows the files to slim; the weighing stays whole. Outside Claude
-   Code, add `--harness <codex|pi|omp|profile file>` to every weigh.cjs
+   Code, add `--harness <codex|pi|omp|pi-roam|profile file>` to every weigh.cjs
    call: it weighs that harness's instruction files and its size cap.
 2. **Sort.** Read each file and give every block one destination:
    - stays loaded: a rule every session needs, kept short;
@@ -39,11 +46,15 @@ Talk in the conversation language.
    List the duplicates and contradictions between files too, each with
    both passages. Never edit `MEMORY.md`, nor a block a tool generates
    (the GitNexus block between its markers): weigh and report them only.
+   A whole file the weighing reports as generated is never edited, its
+   generator would undo it. Say so, and slim the sources its comments name
+   instead, telling which other harness reads them. No source named: report
+   the file only.
 3. **Show.** File by file: what moves where, and each rewritten or removed
    sentence beside its original. Write nothing yet. Ask one question for
    the go; the user may validate some files and not others.
 4. **Save.** `node scripts/check.cjs save <work> <files to change>`. Exit
-   2 names a file with changes not committed: stop there.
+   2 names a file with changes not committed, or a generated one: stop there.
 5. **Write** only what was validated. Move text word for word. Each
    validated rewrite or removal goes in `<work>/rewrites.json` as
    `{"from": "<original>", "to": "<new, or empty>"}`. Add once, to the
@@ -58,8 +69,10 @@ Talk in the conversation language.
    one commit per file, with the evidence, skill or rule it fed,
    `chore(rules): slim <file>`. `git revert` undoes it. A file outside Git
    keeps its `.slim.bak` copy.
-8. **Weigh again.** `node scripts/weigh.cjs --compare <work>/before.json`.
-   Show before, after and the gain. Counts are estimates; under Claude Code,
+8. **Weigh again.** When the sources of a generated file changed, run first,
+   on the user's go, the generator its header names. Then
+   `node scripts/weigh.cjs --compare <work>/before.json`. Show before, after
+   and the gain. Counts are estimates; under Claude Code,
    `/context` in a fresh session gives the exact one. For stale
    references, suggest `/doctor prompt-audit` (Claude Code 2.1.283 or
    later) in one line.

@@ -12,6 +12,11 @@ Change how the agent behaves only when a trial shows the change helps. Resolve
 new scratch folder for this run. Talk in the conversation language. Never
 edit the user's real instructions before step 6.
 
+Pi Roam (the `codemode` tool and its `pi__*` namespaces) cannot be measured
+yet: it documents no way for a script to read past prompts, nor a headless
+run. Say so in one sentence and stop before step 1. Never use the `pi`
+profile or the default one there: they would measure another harness.
+
 1. **Measure.** `node scripts/measure.cjs --weeks 8`. It counts, per week,
    what the user typed: bare approvals (`go`), status questions, doubts,
    repeats, swearing, requests to explain. Show the table and the two or

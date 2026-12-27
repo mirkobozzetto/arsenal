@@ -37,3 +37,11 @@ test("leaves MEMORY.md and generated blocks alone", () => {
   assert.match(SKILL, /Never edit `MEMORY\.md`/);
   assert.match(SKILL, /GitNexus/);
 });
+
+test("Pi Roam: its own profile, never pi's nor the default", () => {
+  assert.match(SKILL, /In Pi Roam \(the `codemode` tool and its `pi__\*` namespaces\).*pass `--harness pi-roam` every time: `pi` is\s+another harness/s);
+});
+
+test("a generated file is left alone, its sources are slimmed", () => {
+  assert.match(SKILL, /reports as generated is never edited.*slim the sources/s);
+});

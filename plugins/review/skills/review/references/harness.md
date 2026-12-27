@@ -12,6 +12,7 @@ session (anthropics/claude-code#75432).
 | Codex | `review_reader` if installed, else a default agent with the reader instructions in the message | `model` of `spawn_agent` | `model_reasoning_effort = "medium"` in the agent file; `reasoning_effort` of `spawn_agent` overrides it | OpenAI only |
 | OMP | `review-reader` in `~/.omp/agent/agents/` | `task.agentModelOverrides["review-reader"]` | the agent file's `thinking-level: medium` | any configured |
 | Pi | builtin `reviewer` | `model: "provider/model"` | suffix `:low`, `:medium`, `:high` | any configured |
+| Pi Roam | no builtin reader: `pi__subagents__tools__spawn` with the reader instructions, the diff and the file paths in `task`, and `tools: ["read"]` | `model: { provider, model, thinking }` from `pi__providers__model_provider__models`; left out, the lead's | `thinking` in that object | any configured |
 | Prime | native `rlm` child with the reader instructions | exact selector from `rlm.find_models` | omit to inherit; set only on the user's choice | any configured |
 
 Ask in the interview only for what the row allows. Announce the resolved
@@ -23,7 +24,8 @@ solo.
 
 Several readers launch in one parallel batch: one message with several
 Agent calls in Claude Code, several `spawn_agent` calls in Codex, one
-`workflowScript` with `async: true` in Pi.
+`workflowScript` with `async: true` in Pi, one `codemode` script spawning
+them all with `once: true` in Pi Roam.
 
 Reader instructions, for harnesses without an agent file: read only the
 scope given; with a diff, report only what the diff introduces; never

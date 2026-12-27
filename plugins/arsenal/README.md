@@ -61,9 +61,13 @@ Pi needs no installation step: its builtin `scout`, `oracle` and
 `subagent({ action: "list", capabilities: true })` is the authoritative
 probe. Pi still requires an explicit request before any delegation.
 
+Pi Roam is a different harness from Pi: its tools are called from `codemode`
+scripts and it has no builtin agents. Nothing to install there either: a role
+runs as a subagent that receives its contract, on explicit request only.
+
 One adapter per runtime normalizes these facts, in
 `skills/arsenal/references/adapters/`: `claude-code.md`, `codex.md`,
-`omp.md`, `pi.md`, and `solo.md` when the harness is unknown or agents
+`omp.md`, `pi.md`, `pi-roam.md`, and `solo.md` when the harness is unknown or agents
 are unavailable.
 
 ## Manual routing checks

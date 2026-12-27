@@ -8,6 +8,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { load, instructionFiles } = require("./harness.cjs");
+const { isGenerated } = require("./check.cjs");
 
 // ponytail: chars x ratio, measured at 0.4014 on French rules (03/11);
 // /context gives the exact count inside a session.
@@ -173,6 +174,9 @@ function discoverHarness(profile, cwd) {
   return report;
 }
 
+// Read at display time: a generated file is weighed like any other, never slimmed itself.
+const generatedIn = (report) => report.files.filter((f) => isGenerated(fs.readFileSync(f.real, "utf8"))).map((f) => f.real);
+
 const short = (p) => (p.startsWith(HOME + path.sep) ? "~" + p.slice(HOME.length) : p);
 const pct = (part, whole) => `${whole ? ((100 * part) / whole).toFixed(1) : "0.0"}%`;
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
@@ -188,7 +192,8 @@ function show(report, window) {
   rows.push(["total", "", report.total.chars, report.total.tokens, pct(report.total.tokens, window) + " of window"]);
   const { limit } = report;
   const cap = limit && `\ncap ${limit.bytes} bytes: ${limit.used} used, ${limit.over ? `over by ${limit.used - limit.bytes}: the rest is cut` : "within"}`;
-  return table(rows) + (cap || "");
+  const made = report.generated.map((f) => `\ngenerated, slim its sources instead: ${short(f)}`).join("");
+  return table(rows) + (cap || "") + made;
 }
 
 function compare(before, after, window) {
@@ -214,6 +219,7 @@ function main(argv) {
   const window = Number(opt("--window")) || WINDOW_TOKENS;
   const profile = load(opt("--harness"));
   const report = profile.name === "claude" ? discover(process.cwd()) : discoverHarness(profile, process.cwd());
+  report.generated = generatedIn(report);
   if (opt("--save")) fs.writeFileSync(opt("--save"), JSON.stringify(report, null, 2));
   if (argv.includes("--json")) return console.log(JSON.stringify(report, null, 2));
   if (opt("--compare")) return console.log(compare(JSON.parse(fs.readFileSync(opt("--compare"), "utf8")), report, window));

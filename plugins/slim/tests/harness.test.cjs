@@ -28,9 +28,10 @@ const weigh = (cwd, env, ...args) => JSON.parse(execFileSync(process.execPath, [
 const listed = (report) => report.files.map((f) => [f.real, f.kind]);
 
 // Each skill installs on its own (Codex, Pi): slim carries its own copy of the profiles.
-test("slim's harness profiles and loader are the same as optimise's", () => {
+// Pi Roam is slim's alone: optimise has no documented history to read there.
+test("slim's harness profiles and loader are the same as optimise's, plus pi-roam", () => {
   const files = (dir) => fs.readdirSync(dir).sort();
-  assert.deepEqual(files(path.join(SLIM, "harnesses")), files(path.join(OPTIMISE, "harnesses")));
+  assert.deepEqual(files(path.join(SLIM, "harnesses")).filter((f) => f !== "pi-roam.json"), files(path.join(OPTIMISE, "harnesses")));
   for (const rel of [...files(path.join(OPTIMISE, "harnesses")).map((f) => `harnesses/${f}`), "scripts/harness.cjs"]) {
     assert.equal(fs.readFileSync(path.join(SLIM, rel), "utf8"), fs.readFileSync(path.join(OPTIMISE, rel), "utf8"), rel);
   }
@@ -75,6 +76,47 @@ test("pi: the agent folder's context file and APPEND_SYSTEM.md, then every paren
     [path.join(home, "code/app/AGENTS.md"), "project"],
   ]);
   assert.equal(report.limit, undefined);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("pi-roam: ~/.config/pi's context file, then every parent folder, never the files of pi", () => {
+  const { root, home } = box();
+  const config = path.join(home, ".config/pi");
+  write(path.join(home, ".pi/agent/AGENTS.md"), "Rule of the other Pi.\n");
+  write(path.join(config, "AGENTS.md"), "Pi Roam user rule.\n");
+  write(path.join(config, "CLAUDE.md"), "Not read: AGENTS.md wins.\n");
+  write(path.join(config, "APPEND_SYSTEM.md"), "Not read by Pi Roam.\n");
+  write(path.join(home, "code/CLAUDE.md"), "Parent rule.\n");
+  write(path.join(home, "code/app/AGENTS.override.md"), "App override.\n");
+  write(path.join(home, "code/app/AGENTS.md"), "Shadowed.\n");
+  // PI_CODING_AGENT_DIR moves the home of pi, not of Pi Roam.
+  const env = { HOME: home, PI_CODING_AGENT_DIR: path.join(home, ".pi/agent") };
+  assert.deepEqual(listed(weigh(path.join(home, "code/app"), env, "--harness", "pi-roam")), [
+    [path.join(config, "AGENTS.md"), "user"],
+    [path.join(home, "code/CLAUDE.md"), "project"],
+    [path.join(home, "code/app/AGENTS.override.md"), "project"],
+  ]);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("a generated file is weighed and reported, and check refuses to touch it", () => {
+  const { root, home } = box();
+  const made = path.join(home, ".config/pi/AGENTS.md");
+  const text = "<!-- generated-by: sync. Do not edit: edit the sources. -->\n\n<!-- source: ~/rules.md -->\n\nA rule.\n";
+  write(made, text);
+  write(path.join(home, "app/AGENTS.md"), "# App\n\nDo not edit generated files.\n");
+  const env = { PATH: process.env.PATH, HOME: home };
+  const cwd = path.join(home, "app");
+  const report = weigh(cwd, env, "--harness", "pi-roam");
+  assert.equal(report.files.length, 2);
+  assert.deepEqual(report.generated, [made]);
+  const table = execFileSync(process.execPath, [WEIGH, "--harness", "pi-roam"], { cwd, env, encoding: "utf8" });
+  assert.match(table, /generated, slim its sources instead: ~\/\.config\/pi\/AGENTS\.md/);
+  const save = spawnSync(process.execPath, [CHECK, "save", path.join(root, "work"), made], { env, encoding: "utf8" });
+  assert.equal(save.status, 2);
+  assert.match(save.stdout, /generated from other files/);
+  assert.deepEqual(fs.readdirSync(path.dirname(made)), ["AGENTS.md"]);
+  assert.equal(fs.readFileSync(made, "utf8"), text);
   fs.rmSync(root, { recursive: true, force: true });
 });
 
