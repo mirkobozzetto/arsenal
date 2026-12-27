@@ -10,9 +10,10 @@ test("ends with /clear and the harness's own next command", () => {
   assert.match(SKILL, /`\/next:next` in Claude Code, `\/skill:next` in OMP and Pi, `\$next` in\s+Codex/);
 });
 
-test("Pi Roam: offers a new session or a handoff, never starts one", () => {
+test("Pi Roam: offers /new where it exists, else a new session or a handoff, never starts one", () => {
   const roam = SKILL.slice(SKILL.indexOf("In Pi Roam"));
-  assert.match(roam, /no `\/clear`: say « Tu peux ouvrir une nouvelle session, ou me demander\s+un handoff\. »/);
-  assert.match(roam, /« Lance le skill next\. »/);
-  assert.match(roam, /never call `handoff` from here/);
+  assert.match(roam, /`new\.md` in `~\/\.config\/pi\/prompts\/`.*`\/new lance le skill next` as the last line/s);
+  assert.match(roam, /Without it, say « Tu peux\s+ouvrir une nouvelle session, ou me demander un handoff\. »/);
+  assert.match(roam, /« Lance le\s+skill next\. »/);
+  assert.match(roam, /never call `handoff`\s+from here/);
 });

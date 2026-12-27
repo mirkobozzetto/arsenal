@@ -246,7 +246,10 @@ done
 
 Mention a skill with `@`, as in `@arsenal add OAuth login`. For a `/nap` form,
 add a prompt template `~/.config/pi/prompts/nap.md` that says to read and
-follow the skill with `$ARGUMENTS`. `/arsenal-mode` and the `next` and `trace`
+follow the skill with `$ARGUMENTS`. There is no `/clear` either: with
+[this `new.md`](https://github.com/mirkobozzetto/pi-roam-setup/blob/main/setup/prompts/new.md)
+in the same folder, `/new` empties the context, and `trace` ends on it.
+`/arsenal-mode` and the `next` and `trace`
 hooks do not run there. `slim` weighs Pi Roam's own files (`--harness pi-roam`);
 `optimise` cannot measure it yet, for lack of a documented way to read past
 prompts, and says so.
