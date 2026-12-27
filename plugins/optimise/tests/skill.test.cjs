@@ -38,3 +38,9 @@ test("every check a case may use exists in grade.cjs", () => {
   const example = JSON.parse(SKILL.match(/\n    \{\n[\s\S]*?\n    \}\n/)[0]);
   for (const c of example.cases) assert.doesNotThrow(() => grade("x", [], { ...example.defaults, ...c.expect }));
 });
+
+test("Pi Roam: said not measurable, with no profile and never pi's", () => {
+  assert.match(SKILL, /Pi Roam \(the `codemode` tool and its `pi__\*` namespaces\) cannot be measured\s+yet/);
+  assert.match(SKILL, /stop before step 1\. Never use the `pi`\s+profile or the default one there/);
+  assert.ok(!fs.existsSync(path.join(SKILL_DIR, "harnesses/pi-roam.json")));
+});

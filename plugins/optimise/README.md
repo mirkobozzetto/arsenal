@@ -51,6 +51,10 @@ your real one, so the same model, login and extensions, but the arm's
 instruction files and no history or session written. Extensions still
 load there, unlike Claude Code runs. Codex reports no price.
 
+Pi Roam cannot be measured yet: it documents no way for a script to read past
+prompts, nor a headless run. `/optimise` says so there and stops; it never
+uses the `pi` profile instead, which is another harness.
+
 Runs live under `~/.cache/optimise/`. Claude Code runs require Claude Code
 2.1.335 or later. Everything requires Node 22 (Node 20 reached end of life on 30 April 2026).
 
