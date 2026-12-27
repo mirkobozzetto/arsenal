@@ -150,7 +150,7 @@ is not fixed by a rule; it takes fewer and clearer rules, then a count on
 real sessions.
 
 The same trial runs under Codex, Pi and OMP (`--harness`), in a temporary
-home linked to the real one. Details in
+home linked to the real one, but not under Pi Roam yet. Details in
 [plugins/optimise](./plugins/optimise/README.md).
 
 ---
@@ -247,7 +247,9 @@ done
 Mention a skill with `@`, as in `@arsenal add OAuth login`. For a `/nap` form,
 add a prompt template `~/.config/pi/prompts/nap.md` that says to read and
 follow the skill with `$ARGUMENTS`. `/arsenal-mode` and the `next` and `trace`
-hooks do not run there.
+hooks do not run there. `slim` weighs Pi Roam's own files (`--harness pi-roam`);
+`optimise` cannot measure it yet, for lack of a documented way to read past
+prompts, and says so.
 
 ### OMP
 
