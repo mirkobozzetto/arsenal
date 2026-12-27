@@ -77,7 +77,11 @@ treat that capability as missing. `handoff`, `read`, `write`, `edit` and
 
 ## Resume
 
-- There is no `/clear` and no `/skill:<name>`. The person mentions a skill
+- There is no `/clear`. Where `~/.config/pi/prompts/new.md` exists, `/new`
+  does its work: it hands off to an empty context, the conversation stays on
+  the screen, and `/new <request>` starts on that request at once. Name it to
+  the person only in that case; it is theirs to type, never yours to start.
+- There is no `/skill:<name>`. The person mentions a skill
   with `@`, or types `/<name>` when a prompt template of that name exists in
   `~/.config/pi/prompts/` or the project's `.pi/prompts/`. Print
   `/arsenal -r <slug>` only in that case, otherwise the plain sentence: "Use

@@ -34,9 +34,12 @@ itself. Resolve `scripts/trace.cjs` from this skill's directory.
    resume command as the last line: `next` in the harness syntax
    (`/next:next` in Claude Code, `/skill:next` in OMP and Pi, `$next` in
    Codex). In Pi Roam (the `codemode` tool and its `pi__*` namespaces) there
-   is no `/clear`: say « Tu peux ouvrir une nouvelle session, ou me demander
-   un handoff. » instead, then « Lance le skill next. ». Saving is not asking
-   for a handoff: never call `handoff` from here.
+   is no `/clear`. With a `new.md` in `~/.config/pi/prompts/`, whose `/new`
+   empties the context, end with « Tu peux vider et reprendre : » then
+   `/new lance le skill next` as the last line. Without it, say « Tu peux
+   ouvrir une nouvelle session, ou me demander un handoff. », then « Lance le
+   skill next. ». Saving is not asking for a handoff: never call `handoff`
+   from here.
 
 The save is private: the script adds the ledger to `.git/info/exclude` and
 it never enters a commit.
