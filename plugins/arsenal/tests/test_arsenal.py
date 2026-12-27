@@ -2,6 +2,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -51,7 +52,7 @@ class SkillContractTests(unittest.TestCase):
             SKILL_ROOT / "references" / "capability-contract.md",
             SKILL_ROOT / "references" / "agent-contracts.md",
             *(SKILL_ROOT / "references" / "adapters" / f"{name}.md"
-              for name in ("solo", "claude-code", "omp", "codex")),
+              for name in ("solo", "claude-code", "omp", "codex", "pi", "pi-roam")),
         ]
         self.assertTrue(all(path.is_file() for path in expected))
 
@@ -65,7 +66,7 @@ class SkillContractTests(unittest.TestCase):
 
     def test_every_harness_adapter_can_open_a_worktree_session(self):
         adapter_dir = SKILL_ROOT / "references" / "adapters"
-        for name in ("claude-code", "codex", "omp", "pi"):
+        for name in ("claude-code", "codex", "omp", "pi", "pi-roam"):
             adapter = (adapter_dir / f"{name}.md").read_text(encoding="utf-8")
             self.assertIn("## Worktree session", adapter, name)
             self.assertIn("ship", adapter, name)
@@ -80,6 +81,70 @@ class SkillContractTests(unittest.TestCase):
             adapter = path.read_text(encoding="utf-8")
             for number in range(1, 7):
                 self.assertNotIn(f"## {number}.", adapter)
+
+
+class PiRoamAdapterTests(unittest.TestCase):
+    ADAPTERS = SKILL_ROOT / "references" / "adapters"
+    # Signatures read in a live Pi Roam with api("<namespace>").
+    TOOLS = {
+        "pi__things__workspace__ask",
+        "pi__things__workspace__open",
+        "pi__things__workspace__things",
+        "pi__things__workspace__workspaces",
+        "pi__markdown_documents__document__make",
+        "pi__html_widgets__widget__make",
+        "pi__subagents__tools__spawn",
+        "pi__subagents__tools__list",
+        "pi__agent_to_agent__messages__list",
+        "pi__agent_to_agent__messages__send",
+        "pi__providers__model_provider__models",
+        "pi__sessions__session__config",
+        "pi__sessions__session__configure",
+        "pi__sessions__session__make",
+        "pi__context__tools__search",
+        "pi__context__tools__read",
+    }
+
+    def setUp(self):
+        self.adapter = (self.ADAPTERS / "pi-roam.md").read_text(encoding="utf-8")
+
+    def test_names_only_tools_seen_in_pi_roam(self):
+        named = set(re.findall(r"pi__[a-z_]+__[a-z_]+__[a-z_]+", self.adapter))
+        self.assertEqual(named, self.TOOLS)
+
+    def test_pi_roam_is_told_apart_from_pi(self):
+        pi = (self.ADAPTERS / "pi.md").read_text(encoding="utf-8")
+        contract = (SKILL_ROOT / "references" / "capability-contract.md").read_text(encoding="utf-8")
+        skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("harness: claude-code | omp | codex | pi | pi-roam | unknown", contract)
+        self.assertIn("references/adapters/pi-roam.md", skill)
+        for text in (self.adapter, pi, contract, skill):
+            self.assertRegex(text, r"`codemode`\s+tool")
+            self.assertIn("`pi__*`", text)
+        self.assertIn("use `pi-roam.md`", pi)
+
+    def test_delegation_needs_an_explicit_request(self):
+        self.assertIn("**Delegation requires an explicit request.**", self.adapter)
+
+    def test_web_search_is_never_assumed(self):
+        self.assertRegex(self.adapter, r"`exa` when `codemode` lists a namespace starting with\s+`mcp__exa`")
+        self.assertIn("Otherwise `none`", self.adapter)
+
+    def test_worktree_session_has_its_own_launcher(self):
+        contract = (SKILL_ROOT / "references" / "capability-contract.md").read_text(encoding="utf-8")
+        self.assertIn("session_launcher: herdr | tmux | none | pi-roam", contract)
+        self.assertIn("session_launcher: pi-roam", self.adapter)
+
+    def test_review_launches_readers_without_writing_tools(self):
+        harness = (REPO_ROOT / "plugins/review/skills/review/references/harness.md").read_text(encoding="utf-8")
+        row = next(line for line in harness.splitlines() if line.startswith("| Pi Roam |"))
+        self.assertIn("pi__subagents__tools__spawn", row)
+        self.assertIn('`tools: ["read"]`', row)
+
+    def test_readme_names_every_adapter(self):
+        readme = (PLUGIN_ROOT / "README.md").read_text(encoding="utf-8")
+        for path in self.ADAPTERS.glob("*.md"):
+            self.assertIn(f"`{path.name}`", readme)
 
 
 class SharedLineTests(unittest.TestCase):

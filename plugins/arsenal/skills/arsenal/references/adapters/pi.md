@@ -3,7 +3,8 @@
 Detect Pi from Pi-owned session capabilities: the `subagent` tool, the
 `~/.pi/agent/` configuration root, or Pi-owned resource schemes. Do not
 infer it from the active model — Pi routes Anthropic, OpenAI and other
-providers alike.
+providers alike. A session with the `codemode` tool and `pi__*` namespaces
+is Pi Roam, even when `~/.pi/agent/` exists: use `pi-roam.md`.
 
 ## Agents
 

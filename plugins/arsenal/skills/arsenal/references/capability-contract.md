@@ -6,7 +6,7 @@ and model detection are separate operations.
 ## Shape
 
 ```yaml
-harness: claude-code | omp | codex | pi | unknown
+harness: claude-code | omp | codex | pi | pi-roam | unknown
 provider: anthropic | openai | other | unknown
 active_model: string | null
 questions: plain-text
@@ -25,13 +25,14 @@ models:
   balanced: string | null
   frontier: string | null
 browser_open: true | false
-session_launcher: herdr | tmux | none
+session_launcher: herdr | tmux | none | pi-roam
 ```
 
 ## Probe order
 
 1. Identify the harness from session-owned capabilities, tool names, internal
-   resource schemes, and documented environment markers.
+   resource schemes, and documented environment markers. The `codemode` tool
+   with `pi__*` namespaces is `pi-roam`, never `pi`.
 2. Identify the provider and active model independently from session metadata.
 3. Inspect only readable local configuration and authenticated model catalogs.
 4. Detect native agent definitions using the matching adapter.
@@ -44,6 +45,7 @@ session_launcher: herdr | tmux | none
    answers, else `tmux` when `TMUX` is set, else `none`. It names the only
    supported way to open a second session in another directory, which ship
    needs for `-w`. With `none`, that step prints the command to run instead.
+   Under Pi Roam skip this probe: its adapter sets `pi-roam` or `none`.
 8. Normalize unknown or contradictory evidence to the conservative value.
 
 A model name is never evidence of the harness. Do not rewrite global settings.

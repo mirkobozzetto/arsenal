@@ -10,9 +10,12 @@ skills; do not reproduce their procedures here. Work solo by default.
 
 ## Start
 
-Load steps/step-00-init.md. Keep the objective, scope, constraints, decisions,
-artifact paths, permissions and remaining questions in conversation.
-Reuse existing artifacts; no mandatory orchestration file or roadmap.
+Load steps/step-00-init.md. In Pi Roam (the `codemode` tool and its `pi__*`
+namespaces), also read references/adapters/pi-roam.md: questions, pages and
+resume go through tools listed only there.
+Keep the objective, scope, constraints, decisions, artifact paths, permissions
+and remaining questions in conversation. Reuse existing artifacts; no
+mandatory orchestration file or roadmap.
 
 With no description, ask what outcome the user wants and whether they want
 advice, a document, or implementation. Use the runtime's native question form
