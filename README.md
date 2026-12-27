@@ -12,13 +12,14 @@
   Mirko Bozzetto's curated skills for AI coding agents: one entry point, specialized skills underneath.
 </p>
 
-Portable skills for Claude Code, Codex, OMP, and Pi, built from one shared workflow. Install Arsenal once, then add only the specialist skills you need.
+Portable skills for Claude Code, Codex, OMP, Pi, and Pi Roam, built from one shared workflow. Install Arsenal once, then add only the specialist skills you need.
 
 Each runtime has its own adapter under
 `plugins/arsenal/skills/arsenal/references/adapters/`, so agent
 discovery, model resolution and resume syntax stay runtime-specific while
 the workflow stays shared. Pi uses its builtin `scout`, `oracle` and
-`reviewer` agents and needs no agent installation.
+`reviewer` agents and needs no agent installation. Pi Roam is a separate
+harness with its own adapter, `pi-roam.md`.
 
 ---
 
@@ -33,7 +34,7 @@ the workflow stays shared. Pi uses its builtin `scout`, `oracle` and
 |  [`issue`](./plugins/issue) | The 1am bug, logged so you can pick it up cold. | `/issue log this bug` |
 |  [`next`](./plugins/next) | Start of a session: what was left, numbered, and "what do we continue?". | `/next` |
 |  [`trace`](./plugins/trace) | End of a session: save where you stand, then `/clear` instead of compacting. | `/trace` |
-|  [`nap`](./plugins/nap) | Claude Code: the session saves, clears itself and resumes alone, no gesture. Under Paseo, Herdr or tmux. | `/nap` |
+|  [`nap`](./plugins/nap) | The session saves, clears itself and resumes alone, no gesture. Claude Code under Paseo, Herdr or tmux, and Pi Roam. | `/nap` |
 |  [`slim`](./plugins/slim) | Lighter rules and CLAUDE.md or AGENTS.md, every rule kept, proved by a script. | `/slim` |
 |  [`optimise`](./plugins/optimise) | Measure the friction, change one thing, prove it on replayed prompts before keeping it. | `/optimise` |
 |  [`review`](./plugins/review) | Deep code review: interview, read-only readers per angle, verified findings routed to the right skill. | `/review` |
@@ -43,7 +44,7 @@ the workflow stays shared. Pi uses its builtin `scout`, `oracle` and
 
 ## One entry point
 
-Use `/arsenal` in Claude Code, `$arsenal` in Codex, or `/arsenal-mode` in OMP and Pi.
+Use `/arsenal` in Claude Code, `$arsenal` in Codex, or `/arsenal-mode` in OMP and Pi. In Pi Roam, mention `@arsenal`.
 
 - Without a description: a short adaptive form clarifies the outcome and whether you want advice, a document or implementation.
 - With a description: Arsenal reads the available context first and asks only route-changing questions.
@@ -231,6 +232,23 @@ Start a fresh Pi session, then run `/arsenal-mode on`. The package also
 installs every Arsenal skill, available through Pi's native
 `/skill:<name>` commands. Use `/arsenal-mode off` for native Pi behavior.
 
+### Pi Roam
+
+Pi Roam does not read Pi packages. It reads skills from `~/.config/pi/skills`:
+run this from the repository root after reviewing any existing links there.
+
+```bash
+mkdir -p "$HOME/.config/pi/skills"
+for skill in arsenal brief propose ship issue next trace slim optimise nap review websearch; do
+  ln -sfn "$PWD/plugins/$skill/skills/$skill" "$HOME/.config/pi/skills/$skill"
+done
+```
+
+Mention a skill with `@`, as in `@arsenal add OAuth login`. For a `/nap` form,
+add a prompt template `~/.config/pi/prompts/nap.md` that says to read and
+follow the skill with `$ARGUMENTS`. `/arsenal-mode` and the `next` and `trace`
+hooks do not run there.
+
 ### OMP
 
 Install from the marketplace:
@@ -298,13 +316,14 @@ hooks, so both skills remain available there on demand without automation.
 | Codex | `codex plugin marketplace upgrade arsenal`, then `codex plugin add <name>@arsenal` for each installed plugin. |
 | Pi | `pi update --extensions` for an unpinned install. A pinned one moves with `pi install npm:arsenal-agent-skills@<version>` or `pi install git:github.com/mirkobozzetto/arsenal@<tag>`. |
 | OMP (marketplace) | `omp plugin marketplace update arsenal`, then `omp plugin upgrade` (`--dry-run` to preview). In a session: `/marketplace update arsenal`, then `/marketplace upgrade`. To get updates on their own, set `marketplace.autoUpdate: auto` in the OMP config. |
-| OMP (linked checkout) | `git pull` in the checkout. Link any new skill with the loop above. |
+| OMP (linked checkout), Pi Roam | `git pull` in the checkout. Link any new skill with the loop above. |
 
 Start a new session after updating.
 
 ### nap outside Claude Code
 
-`nap` drives Claude Code only. Its wake-up sends `/clear`, then
+`nap` drives Claude Code, and Pi Roam through its native `handoff` tool.
+In Claude Code its wake-up sends `/clear`, then
 `/next:next resume`, to the session itself: queued to the agent under
 [Paseo](https://paseo.sh), typed in the session's own terminal under Herdr or
 tmux. Under another harness, do the same three steps by hand.
