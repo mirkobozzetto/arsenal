@@ -4,6 +4,7 @@
 // files written, or in a rewrite the user validated.
 //   check.cjs save <workdir> <file>...
 //   check.cjs verify <workdir> [--in <file|dir>]... [--rewrites <json>]
+// save refuses a file with changes not committed, and a file generated from others.
 // verify puts back, as it was, every file with a piece found nowhere.
 const fs = require("node:fs");
 const os = require("node:os");
@@ -13,7 +14,10 @@ const { execFileSync } = require("node:child_process");
 const ORIGINALS = "originals.json";
 const BACKUP_SUFFIX = ".slim.bak";
 const EXIT_LOST = 1;
-const EXIT_DIRTY = 2;
+const EXIT_REFUSED = 2;
+
+// A leading comment such as `<!-- generated-by: tool. Do not edit -->`.
+const isGenerated = (text) => /^\s*<!--[^>]*(?:\bgenerated\b|do not edit)/i.test(text);
 
 const HOME = os.homedir();
 const short = (p) => (p.startsWith(HOME + path.sep) ? "~" + p.slice(HOME.length) : p);
@@ -41,11 +45,17 @@ function dirty(file) {
 
 function save(work, files) {
   const reals = files.map((f) => fs.realpathSync(f));
+  const generated = reals.filter((f) => isGenerated(fs.readFileSync(f, "utf8")));
+  if (generated.length) {
+    console.log("refused, generated from other files (slim their sources instead):");
+    for (const f of generated) console.log(`  ${short(f)}`);
+    process.exit(EXIT_REFUSED);
+  }
   const refused = reals.filter(dirty);
   if (refused.length) {
     console.log("refused, changes not recorded in Git (commit them first):");
     for (const f of refused) console.log(`  ${short(f)}`);
-    process.exit(EXIT_DIRTY);
+    process.exit(EXIT_REFUSED);
   }
   fs.mkdirSync(work, { recursive: true });
   const originals = reals.map((real) => ({ real, content: fs.readFileSync(real, "utf8") }));
@@ -205,4 +215,4 @@ function main([cmd, work, ...rest]) {
 }
 
 if (require.main === module) main(process.argv.slice(2));
-module.exports = { pieces };
+module.exports = { pieces, isGenerated };

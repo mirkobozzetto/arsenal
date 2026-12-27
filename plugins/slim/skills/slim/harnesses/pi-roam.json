@@ -1,0 +1,31 @@
+{
+  "name": "pi-roam",
+  "docs": "Pi Roam's own documentation, pi.prompt",
+  "home": "~/.config/pi",
+  "instructions": {
+    "user": [
+      [
+        "{home}/AGENTS.override.md",
+        "{home}/AGENTS.md",
+        "{home}/AGENTS.MD",
+        "{home}/CLAUDE.md",
+        "{home}/CLAUDE.MD"
+      ]
+    ],
+    "project": {
+      "from": "ancestors",
+      "names": [
+        [
+          "AGENTS.override.md",
+          "AGENTS.md",
+          "AGENTS.MD",
+          "CLAUDE.md",
+          "CLAUDE.MD"
+        ]
+      ]
+    }
+  },
+  "history": null,
+  "sessions": null,
+  "headless": null
+}

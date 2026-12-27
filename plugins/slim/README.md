@@ -35,10 +35,13 @@ Git gets a `.slim.bak` copy first, and a file with changes not committed is
 refused. `/slim` ends with the gain, before and after.
 
 `MEMORY.md` and generated blocks (GitNexus) are weighed, never edited.
+A file generated from others (its first line is a comment saying so) is
+refused: `/slim` works on its sources.
 Under Codex, Pi or OMP, `weigh.cjs --harness <name>` weighs that harness's
 files instead: the `AGENTS.md` chain and its 32 KiB cap for Codex, the
 agent folder's context file and `APPEND_SYSTEM.md` for Pi, `AGENTS.md` and
-`RULES.md` for OMP. Another harness gets a profile file, described in
+`RULES.md` for OMP. In Pi Roam the profile is `pi-roam`, never `pi`:
+`~/.config/pi/AGENTS.md` and the context file of every parent folder. Another harness gets a profile file, described in
 [optimise](../optimise/README.md#harness-profiles).
 Sizes are estimates (0.4 token per character); under Claude Code, `/context`
 gives the exact count in a fresh session.
